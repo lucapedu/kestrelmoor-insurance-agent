@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Kestrelmoor.Quotes/Kestrelmoor.Quotes.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Kestrelmoor.Quotes.Tests/Kestrelmoor.Quotes.Tests.csproj" />
+  </Folder>
+</Solution>
