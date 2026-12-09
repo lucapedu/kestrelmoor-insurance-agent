@@ -1,17 +1,20 @@
+@host = http://localhost:7123
+# @host = https://kmquotes-s2akdlt35vhuu.azurewebsites.net
+
 ### Valid home quote (Cambridge)
-POST http://localhost:7123/api/quote
+POST {{host}}/api/quote
 Content-Type: application/json
 
 { "product": "home", "age": 40, "postcode": "CB1 2AB" }
 
 ### Young driver in London
-POST http://localhost:7123/api/quote
+POST {{host}}/api/quote
 Content-Type: application/json
 
 { "product": "motor", "age": 22, "postcode": "SW1A 1AA" }
 
 ### Invalid: travel over 79 and a bad postcode
-POST http://localhost:7123/api/quote
+POST {{host}}/api/quote
 Content-Type: application/json
 
 { "product": "travel", "age": 82, "postcode": "NOT A POSTCODE" }
