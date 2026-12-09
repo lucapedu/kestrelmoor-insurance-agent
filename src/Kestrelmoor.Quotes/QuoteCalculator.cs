@@ -72,7 +72,7 @@ public sealed partial class QuoteCalculator(TimeProvider timeProvider) : IQuoteC
         if (product.Name == "Motor" && request.Age < 25)
         {
             excess += 250m;
-            notes.Add("Drivers under 25 pay an extra £250 excess.");
+            notes.Add("Excess includes a £250 young-driver addition (under 25).");
         }
 
         notes.Add($"Includes Insurance Premium Tax at {product.IptRate * 100:0}%.");
