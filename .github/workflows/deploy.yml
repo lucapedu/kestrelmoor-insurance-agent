@@ -1,0 +1,89 @@
+name: Build, test and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # OIDC login to Azure, no stored passwords
+  contents: read
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  RESOURCE_GROUP: rg-kestrelmoor-dev
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore
+        run: dotnet restore Kestrelmoor.sln
+
+      - name: Build
+        run: dotnet build Kestrelmoor.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test Kestrelmoor.sln -c Release --no-build --logger "trx;LogFileName=results.trx"
+
+      - name: Publish function
+        run: dotnet publish src/Kestrelmoor.Quotes/Kestrelmoor.Quotes.csproj -c Release -o ./publish
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: function
+          path: ./publish
+          include-hidden-files: true   # keeps the .azurefunctions folder
+
+  deploy:
+    needs: build-test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: function
+          path: ./publish
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy infrastructure (Bicep)
+        id: infra
+        run: |
+          APP=$(az deployment group create \
+            -g "$RESOURCE_GROUP" \
+            -f infra/main.bicep \
+            --query properties.outputs.functionAppName.value -o tsv)
+          echo "app=$APP" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy function code
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ steps.infra.outputs.app }}
+          package: ./publish
+          sku: flexconsumption
+
+      - name: Smoke test (expects 401 without a key)
+        run: |
+          CODE=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
+            "https://${{ steps.infra.outputs.app }}.azurewebsites.net/api/quote" \
+            -H "Content-Type: application/json" \
+            -d '{"product":"home","age":40,"postcode":"CB1 2AB"}')
+          echo "HTTP $CODE"
+          test "$CODE" = "401"
