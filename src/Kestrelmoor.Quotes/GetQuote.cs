@@ -1,23 +1,42 @@
-using Microsoft.Azure.Functions.Worker;
-using Microsoft.Extensions.Logging;
+using System.Text.Json;
+using Kestrelmoor.Quotes.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Azure.Functions.Worker;
+using Microsoft.Extensions.Logging;
 
 namespace Kestrelmoor.Quotes;
 
-public class GetQuote
+public sealed class GetQuote(IQuoteCalculator calculator, ILogger<GetQuote> logger)
 {
-    private readonly ILogger<GetQuote> _logger;
-
-    public GetQuote(ILogger<GetQuote> logger)
-    {
-        _logger = logger;
-    }
-
     [Function("GetQuote")]
-    public IActionResult Run([HttpTrigger(AuthorizationLevel.Function, "get", "post")] HttpRequest req)
+    public async Task<IActionResult> Run(
+        [HttpTrigger(AuthorizationLevel.Function, "post", Route = "quote")] HttpRequest req)
     {
-        _logger.LogInformation("C# HTTP trigger function processed a request.");
-        return new OkObjectResult("Welcome to Azure Functions!");
+        QuoteRequest? request;
+        try
+        {
+            request = await req.ReadFromJsonAsync<QuoteRequest>();
+        }
+        catch (JsonException)
+        {
+            return new BadRequestObjectResult(new { errors = new[] { "Body must be JSON: { \"product\": \"home\", \"age\": 40, \"postcode\": \"CB1 2AB\" }" } });
+        }
+
+        if (request is null)
+            return new BadRequestObjectResult(new { errors = new[] { "Request body is empty." } });
+
+        var result = calculator.Calculate(request);
+        if (!result.IsValid)
+        {
+            logger.LogInformation("Quote rejected: {Errors}", string.Join(" | ", result.Errors));
+            return new BadRequestObjectResult(new { errors = result.Errors });
+        }
+
+        // No personal data in logs: product and premium only.
+        logger.LogInformation("Quote {QuoteId} issued for {Product}: {Premium} GBP",
+            result.Quote!.QuoteId, result.Quote.Product, result.Quote.AnnualPremium);
+
+        return new OkObjectResult(result.Quote);
     }
 }

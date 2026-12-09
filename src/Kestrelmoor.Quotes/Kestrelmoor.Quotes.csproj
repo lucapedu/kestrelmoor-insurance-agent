@@ -6,6 +6,7 @@
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+	<RootNamespace>Kestrelmoor.Quotes</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
