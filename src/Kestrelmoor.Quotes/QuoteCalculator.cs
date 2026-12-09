@@ -75,7 +75,7 @@ public sealed partial class QuoteCalculator(TimeProvider timeProvider) : IQuoteC
             notes.Add("Drivers under 25 pay an extra £250 excess.");
         }
 
-        notes.Add($"Includes Insurance Premium Tax at {product.IptRate:P0}.");
+        notes.Add($"Includes Insurance Premium Tax at {product.IptRate * 100:0}%.");
 
         var annual = Math.Round(premium, 2, MidpointRounding.AwayFromZero);
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);

@@ -1,0 +1,76 @@
+swagger: '2.0'
+info:
+  title: Kestrelmoor Quotes
+  description: Returns an indicative annual premium for a fictional Kestrelmoor insurance product.
+  version: '1.0'
+host: kmquotes-s2akdlt35vhuu.azurewebsites.net
+basePath: /api
+schemes:
+  - https
+consumes:
+  - application/json
+produces:
+  - application/json
+securityDefinitions:
+  functionKey:
+    type: apiKey
+    name: x-functions-key
+    in: header
+security:
+  - functionKey: []
+paths:
+  /quote:
+    post:
+      operationId: GetQuote
+      summary: Get an insurance quote
+      description: >-
+        Use this when the user asks for a price or quote. Needs the product, the customer's age
+        and a UK postcode. Products: home, motor, travel, pet, landlord, renters, gadget, income-protection.
+      parameters:
+        - in: body
+          name: body
+          required: true
+          schema:
+            $ref: '#/definitions/QuoteRequest'
+      responses:
+        '200':
+          description: The quote
+          schema:
+            $ref: '#/definitions/QuoteResponse'
+        '400':
+          description: Validation errors
+          schema:
+            type: object
+            properties:
+              errors:
+                type: array
+                items:
+                  type: string
+definitions:
+  QuoteRequest:
+    type: object
+    required: [product, age, postcode]
+    properties:
+      product:
+        type: string
+        description: One of home, motor, travel, pet, landlord, renters, gadget, income-protection
+        enum: [home, motor, travel, pet, landlord, renters, gadget, income-protection]
+      age:
+        type: integer
+        description: Age of the policyholder in years
+      postcode:
+        type: string
+        description: UK postcode, for example CB1 2AB
+  QuoteResponse:
+    type: object
+    properties:
+      quoteId: { type: string }
+      product: { type: string }
+      annualPremium: { type: number }
+      monthlyPremium: { type: number }
+      excess: { type: number }
+      currency: { type: string }
+      validUntil: { type: string, format: date }
+      notes:
+        type: array
+        items: { type: string }
