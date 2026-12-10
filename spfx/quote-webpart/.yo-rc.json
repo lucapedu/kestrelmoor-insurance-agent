@@ -1,0 +1,21 @@
+{
+  "@microsoft/generator-sharepoint": {
+    "whichFolder": "subdir",
+    "solutionName": "kestrelmoor-quote-webpart",
+    "useGulp": false,
+    "componentType": "webpart",
+    "template": "react",
+    "componentName": "KestrelmoorQuote",
+    "plusBeta": false,
+    "isCreatingSolution": true,
+    "nodeVersion": "24.13.0",
+    "sdksVersions": {},
+    "version": "1.24.1",
+    "libraryName": "kestrelmoor-quote-webpart",
+    "libraryId": "041a666c-688b-4095-a5a3-fe5f77ec1697",
+    "environment": "spo",
+    "packageManager": "npm",
+    "solutionShortDescription": "kestrelmoor-quote-webpart description",
+    "skipFeatureDeployment": true
+  }
+}

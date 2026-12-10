@@ -1,0 +1,45 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "kestrelmoor-quote-webpart-client-side-solution",
+    "id": "041a666c-688b-4095-a5a3-fe5f77ec1697",
+    "version": "1.0.0.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "webApiPermissionRequests": [
+      {
+        "resource": "Kestrelmoor Quotes API",
+        "scope": "Quotes.Read"
+      }
+    ],
+    "developer": {
+      "name": "",
+      "websiteUrl": "",
+      "privacyUrl": "",
+      "termsOfUseUrl": "",
+      "mpnId": "Undefined-1.24.1"
+    },
+    "metadata": {
+      "shortDescription": {
+        "default": "kestrelmoor-quote-webpart description"
+      },
+      "longDescription": {
+        "default": "kestrelmoor-quote-webpart description"
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "kestrelmoor-quote-webpart Feature",
+        "description": "The feature that activates elements of the kestrelmoor-quote-webpart solution.",
+        "id": "698ef542-79a2-444c-9074-ca2c871a53fd",
+        "version": "1.0.0.0"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/kestrelmoor-quote-webpart.sppkg"
+  }
+}

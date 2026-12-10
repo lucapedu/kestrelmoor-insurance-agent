@@ -1,0 +1,18 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/config.2.0.schema.json",
+  "version": "2.0",
+  "bundles": {
+    "kestrelmoor-quote-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/kestrelmoorQuote/KestrelmoorQuoteWebPart.js",
+          "manifest": "./src/webparts/kestrelmoorQuote/KestrelmoorQuoteWebPart.manifest.json"
+        }
+      ]
+    }
+  },
+  "externals": {},
+  "localizedResources": {
+    "KestrelmoorQuoteWebPartStrings": "lib/webparts/kestrelmoorQuote/loc/{locale}.js"
+  }
+}

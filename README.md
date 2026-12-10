@@ -53,6 +53,7 @@ flowchart LR
 | `agent/instructions.md` | The agent's instructions, readable without opening the solution |
 | `agent/getquote.openapi.yaml` | OpenAPI definition used by the custom connector |
 | `sample-policies/` | The 8 fictional Kestrelmoor policies used as the agent's knowledge |
+| `spfx/quote-webpart/` | SharePoint web part (SPFx, React + Fluent UI) that calls GetQuote |
 
 ## The GetQuote API
 
@@ -80,6 +81,10 @@ Returns:
 Products: `home`, `motor`, `travel`, `pet`, `landlord`, `renters`, `gadget`, `income-protection`.
 
 Price = base premium × age factor × area factor, plus Insurance Premium Tax (12%, or 20% for travel, as in the UK). Invalid input returns `400` with every validation error, so the agent can ask for exactly what is missing.
+
+## SharePoint web part (SPFx 1.24)
+
+`spfx/quote-webpart` is a React + Fluent UI form that calls the same GetQuote API as the agent. It uses `AadHttpClient` to get an Entra token for `Quotes.Read` (approved once in SharePoint admin, API access), and the Function App allows only the SharePoint origin via CORS in Bicep.
 
 ## Security
 
@@ -128,7 +133,6 @@ pac solution import --path bin\Debug\KestrelmoorInsuranceAgent.zip
 
 ## Roadmap
 
-- SPFx web part that calls the same API from the SharePoint site
-- Adaptive Card for quotes in Teams
+- "Email me this quote" action, with confirmation before sending
 - Registration and governance in Agent 365
 - Evaluation set of 20 questions run on every change
