@@ -69,6 +69,7 @@ jobs:
           APP=$(az deployment group create \
             -g "$RESOURCE_GROUP" \
             -f infra/main.bicep \
+            -p apiClientId=${{ vars.API_CLIENT_ID }} \
             --query properties.outputs.functionAppName.value -o tsv)
           echo "app=$APP" >> "$GITHUB_OUTPUT"
 

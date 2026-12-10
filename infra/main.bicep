@@ -4,6 +4,9 @@
 @description('Azure region for all resources.')
 param location string = resourceGroup().location
 
+@description('Client ID of the "Kestrelmoor Quotes API" app registration. Empty = no Entra auth.')
+param apiClientId string = ''
+
 @description('Short prefix used in resource names.')
 param baseName string = 'kmquotes'
 
@@ -117,6 +120,30 @@ resource blobRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', storageBlobDataOwner)
     principalId: functionApp.identity.principalId
     principalType: 'ServicePrincipal'
+  }
+}
+
+resource auth 'Microsoft.Web/sites/config@2024-04-01' = if (!empty(apiClientId)) {
+  parent: functionApp
+  name: 'authsettingsV2'
+  properties: {
+    platform: { enabled: true }
+    globalValidation: {
+      requireAuthentication: true
+      unauthenticatedClientAction: 'Return401'
+    }
+    identityProviders: {
+      azureActiveDirectory: {
+        enabled: true
+        registration: {
+          openIdIssuer: 'https://login.microsoftonline.com/${tenant().tenantId}/v2.0'
+          clientId: apiClientId
+        }
+        validation: {
+          allowedAudiences: [ 'api://${apiClientId}', apiClientId ]
+        }
+      }
+    }
   }
 }
 

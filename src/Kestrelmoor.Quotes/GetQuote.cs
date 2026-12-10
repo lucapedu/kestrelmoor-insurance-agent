@@ -11,7 +11,7 @@ public sealed class GetQuote(IQuoteCalculator calculator, ILogger<GetQuote> logg
 {
     [Function("GetQuote")]
     public async Task<IActionResult> Run(
-        [HttpTrigger(AuthorizationLevel.Function, "post", Route = "quote")] HttpRequest req)
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "quote")] HttpRequest req)
     {
         QuoteRequest? request;
         try
