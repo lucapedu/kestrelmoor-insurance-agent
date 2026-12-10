@@ -89,6 +89,11 @@ resource functionApp 'Microsoft.Web/sites@2024-04-01' = {
         { name: 'AzureWebJobsStorage__accountName', value: storage.name }
         { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsights.properties.ConnectionString }
       ]
+      cors: {
+        allowedOrigins: [
+          'https://lucalabs.sharepoint.com'
+        ]
+      }
     }
     functionAppConfig: {
       deployment: {
