@@ -12,12 +12,14 @@ consumes:
 produces:
   - application/json
 securityDefinitions:
-  functionKey:
-    type: apiKey
-    name: x-functions-key
-    in: header
+  entra:
+    type: oauth2
+    flow: accessCode
+    authorizationUrl: https://login.microsoftonline.com/common/oauth2/authorize
+    tokenUrl: https://login.windows.net/common/oauth2/authorize
+    scopes: {}
 security:
-  - functionKey: []
+  - entra: []
 paths:
   /quote:
     post:
