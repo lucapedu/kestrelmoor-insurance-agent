@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Deliberate opt-in: the SDK is GA, but the agent tool types (AI Search, OpenAPI) and
+         the agent Responses client are still marked "evaluation only" (AAIP002), and OpenAI .NET
+         marks the Responses API the same way (OPENAI001). Re-check on every SDK upgrade. -->
+    <NoWarn>$(NoWarn);OPENAI001;AAIP002</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Azure.AI.Projects" Version="3.0.0" />
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\agent\foundry\instructions.md" Link="agent\instructions.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\agent\foundry\getquote.openapi.json" Link="agent\getquote.openapi.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

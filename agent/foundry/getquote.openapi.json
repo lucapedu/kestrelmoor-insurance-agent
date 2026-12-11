@@ -1,0 +1,131 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "Kestrelmoor Quotes",
+    "version": "1.0",
+    "description": "Returns an indicative annual premium for a fictional Kestrelmoor insurance product."
+  },
+  "servers": [
+    {
+      "url": "https://kmquotes-s2akdlt35vhuu.azurewebsites.net/api"
+    }
+  ],
+  "paths": {
+    "/quote": {
+      "post": {
+        "operationId": "GetQuote",
+        "summary": "Get an insurance quote",
+        "description": "Use this when the user asks for a price or quote. Needs the product, the customer's age and a UK postcode.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The quote",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "QuoteRequest": {
+        "type": "object",
+        "required": [
+          "product",
+          "age",
+          "postcode"
+        ],
+        "properties": {
+          "product": {
+            "type": "string",
+            "enum": [
+              "home",
+              "motor",
+              "travel",
+              "pet",
+              "landlord",
+              "renters",
+              "gadget",
+              "income-protection"
+            ],
+            "description": "The Kestrelmoor product"
+          },
+          "age": {
+            "type": "integer",
+            "description": "Age of the policyholder in years"
+          },
+          "postcode": {
+            "type": "string",
+            "description": "UK postcode, for example CB1 2AB"
+          }
+        }
+      },
+      "QuoteResponse": {
+        "type": "object",
+        "properties": {
+          "quoteId": {
+            "type": "string"
+          },
+          "product": {
+            "type": "string"
+          },
+          "annualPremium": {
+            "type": "number"
+          },
+          "monthlyPremium": {
+            "type": "number"
+          },
+          "excess": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

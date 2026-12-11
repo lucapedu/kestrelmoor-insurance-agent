@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Kestrelmoor.FoundryAgent/Kestrelmoor.FoundryAgent.csproj" />
     <Project Path="src/Kestrelmoor.Quotes/Kestrelmoor.Quotes.csproj" />
   </Folder>
   <Folder Name="/tests/">

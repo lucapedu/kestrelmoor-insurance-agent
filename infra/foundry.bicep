@@ -11,6 +11,9 @@ param baseName string = 'kmfoundry'
 @description('Object ID of the developer account (you), so you can build the index and create agents from your PC.')
 param developerPrincipalId string
 
+@description('Object IDs of the agent identities (Entra Agent ID) that Foundry creates on the first agent deploy: the project-level one and one per agent. Agents call tools as these identities, not as the project managed identity. Comma-separated. Leave empty on the very first deploy.')
+param agentIdentityPrincipalIds string = ''
+
 // Standard = processed in the deployment's region (UK South), the stricter residency option.
 // gpt-5.4-mini needs a quota raise on this subscription; swap these params when it is granted.
 param chatModelName string = 'gpt-4.1-mini'
@@ -24,6 +27,7 @@ param embeddingSku string = 'Standard'
 param embeddingCapacity int = 50
 
 var suffix = uniqueString(resourceGroup().id)
+var agentIds = empty(agentIdentityPrincipalIds) ? [] : split(agentIdentityPrincipalIds, ',')
 var foundryName = '${baseName}-${take(suffix, 8)}'
 var searchName = 'srch-${baseName}-${take(suffix, 8)}'
 var tags = { project: 'kestrelmoor-insurance-agent', environment: 'dev', component: 'foundry-twin' }
@@ -117,6 +121,7 @@ resource searchConnection 'Microsoft.CognitiveServices/accounts/projects/connect
 // ---- Role assignments (least privilege) ----------------------------------
 
 var roles = {
+  reader: 'acdd72a7-3385-48ef-bd42-f606fba81ae7'
   searchIndexDataReader: '1407120a-92aa-4202-b7e9-c0e197c71c8f'
   searchIndexDataContributor: '8ebe5a00-799e-43f5-93ac-243d3dce84a7'
   searchServiceContributor: '7ca78c08-252a-4471-8644-bb5ff32d4ba0'
@@ -142,6 +147,54 @@ resource searchUsesEmbeddings 'Microsoft.Authorization/roleAssignments@2022-04-0
   properties: {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.cognitiveServicesOpenAIUser)
     principalId: search.identity.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// The project's own identity needs "Foundry User" (formerly Azure AI User) on the project
+// for project-side features such as memory stores and evaluations, which call the models
+// as the project. The portal shows "Setup incomplete" without it.
+resource projectFoundryUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(project.id, 'project-mi', roles.azureAIUser)
+  scope: project
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.azureAIUser)
+    principalId: project.identity.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// The agents' own identities (Entra Agent ID) call the Azure AI Search tool at run time.
+// The tool needs TWO read-only roles: "Reader" to read the index definition (fields),
+// and "Search Index Data Reader" to query documents. Neither can change anything.
+// Lesson learned: with only Index Data Reader the tool fails with "remote tool call failed".
+resource agentReadsSearch 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for agentId in agentIds: {
+  name: guid(search.id, agentId, roles.searchIndexDataReader)
+  scope: search
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.searchIndexDataReader)
+    principalId: agentId
+    principalType: 'ServicePrincipal'
+  }
+}]
+
+resource agentReadsSearchSchema 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for agentId in agentIds: {
+  name: guid(search.id, agentId, roles.reader)
+  scope: search
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.reader)
+    principalId: agentId
+    principalType: 'ServicePrincipal'
+  }
+}]
+
+// Same schema-read role for the project identity (it already has Index Data Reader above).
+resource projectReadsSearchSchema 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(search.id, project.id, roles.reader)
+  scope: search
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.reader)
+    principalId: project.identity.principalId
     principalType: 'ServicePrincipal'
   }
 }
