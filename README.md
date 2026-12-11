@@ -93,6 +93,7 @@ Price = base premium × age factor × area factor, plus Insurance Premium Tax (1
 - **No secrets in the repo.** Storage is reached through the Function App's managed identity (`allowSharedKeyAccess: false`). GitHub Actions signs in to Azure with OIDC federated credentials, so no Azure password is stored in GitHub. The connector's client secret lives only in Power Platform.
 - **Least privilege.** The deployment identity has Contributor and Role Based Access Control Administrator on one resource group only.
 - **No personal data in logs.** The API logs the product, quote ID and premium, never the age or postcode.
+- **Secrets have a home.** A Key Vault (RBAC mode) is deployed with the app. The Function's managed identity can only read secrets, and every access is audited in Log Analytics.
 
 ## Quality
 
@@ -131,8 +132,8 @@ dotnet build
 pac solution import --path bin\Debug\KestrelmoorInsuranceAgent.zip
 ```
 
-## Roadmap
+## Next iterations
 
-- "Email me this quote" action, with confirmation before sending
-- Registration and governance in Agent 365
-- Evaluation set of 20 questions run on every change
+- **Application Insights dashboard**: calls, latency, failures and a custom event per quote. Tracing is already covered in the Foundry version.
+- **"Email me this quote" tool**: the agent sends the quote by email after the user confirms, using only the Mail.Send permission (least privilege).
+- **Foundry version of the agent**: the same assistant in C# on Microsoft Foundry, for when requirements outgrow low-code.
