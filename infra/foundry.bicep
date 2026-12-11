@@ -1,0 +1,187 @@
+// Kestrelmoor Foundry twin: Foundry resource + project, model deployments,
+// Azure AI Search (Basic, semantic ranker), managed identities and RBAC.
+// No keys anywhere: local auth is disabled on Foundry and Search.
+
+@description('Region for Foundry and Search.')
+param location string = resourceGroup().location
+
+@description('Short name used in resource names.')
+param baseName string = 'kmfoundry'
+
+@description('Object ID of the developer account (you), so you can build the index and create agents from your PC.')
+param developerPrincipalId string
+
+// Standard = processed in the deployment's region (UK South), the stricter residency option.
+// gpt-5.4-mini needs a quota raise on this subscription; swap these params when it is granted.
+param chatModelName string = 'gpt-4.1-mini'
+param chatModelVersion string = '2025-04-14'
+param chatSku string = 'Standard'
+param chatCapacity int = 50
+
+param embeddingModelName string = 'text-embedding-3-large'
+param embeddingModelVersion string = '1'
+param embeddingSku string = 'Standard'
+param embeddingCapacity int = 50
+
+var suffix = uniqueString(resourceGroup().id)
+var foundryName = '${baseName}-${take(suffix, 8)}'
+var searchName = 'srch-${baseName}-${take(suffix, 8)}'
+var tags = { project: 'kestrelmoor-insurance-agent', environment: 'dev', component: 'foundry-twin' }
+
+// ---- Foundry resource and project --------------------------------------
+
+resource foundry 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
+  name: foundryName
+  location: location
+  tags: tags
+  kind: 'AIServices'
+  sku: { name: 'S0' }
+  identity: { type: 'SystemAssigned' }
+  properties: {
+    allowProjectManagement: true
+    customSubDomainName: foundryName
+    disableLocalAuth: true
+    publicNetworkAccess: 'Enabled'
+  }
+}
+
+resource project 'Microsoft.CognitiveServices/accounts/projects@2025-06-01' = {
+  parent: foundry
+  name: 'kestrelmoor-twin'
+  location: location
+  identity: { type: 'SystemAssigned' }
+  properties: {
+    displayName: 'Kestrelmoor Foundry twin'
+    description: 'Pro-code twin of the Kestrelmoor insurance agent'
+  }
+}
+
+resource chatDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
+  parent: foundry
+  name: chatModelName
+  sku: { name: chatSku, capacity: chatCapacity }
+  properties: {
+    model: { format: 'OpenAI', name: chatModelName, version: chatModelVersion }
+  }
+  // The account accepts one write at a time: wait for the project first.
+  dependsOn: [ project ]
+}
+
+// Deployments on one account must be created one after another.
+resource embeddingDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
+  parent: foundry
+  name: embeddingModelName
+  sku: { name: embeddingSku, capacity: embeddingCapacity }
+  properties: {
+    model: { format: 'OpenAI', name: embeddingModelName, version: embeddingModelVersion }
+  }
+  dependsOn: [ chatDeployment ]
+}
+
+// ---- Azure AI Search ----------------------------------------------------
+
+resource search 'Microsoft.Search/searchServices@2023-11-01' = {
+  name: searchName
+  location: location
+  tags: tags
+  sku: { name: 'basic' }
+  identity: { type: 'SystemAssigned' }
+  properties: {
+    replicaCount: 1
+    partitionCount: 1
+    semanticSearch: 'free'
+    disableLocalAuth: true
+    publicNetworkAccess: 'enabled'
+  }
+}
+
+// Project connection to Search (Entra auth, no key).
+resource searchConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-06-01' = {
+  parent: project
+  name: 'kestrelmoor-search'
+  properties: {
+    category: 'CognitiveSearch'
+    target: 'https://${search.name}.search.windows.net'
+    authType: 'AAD'
+    isSharedToAll: true
+    metadata: {
+      ApiType: 'Azure'
+      ResourceId: search.id
+      location: search.location
+    }
+  }
+  // Last write on the account: after both model deployments.
+  dependsOn: [ embeddingDeployment ]
+}
+
+// ---- Role assignments (least privilege) ----------------------------------
+
+var roles = {
+  searchIndexDataReader: '1407120a-92aa-4202-b7e9-c0e197c71c8f'
+  searchIndexDataContributor: '8ebe5a00-799e-43f5-93ac-243d3dce84a7'
+  searchServiceContributor: '7ca78c08-252a-4471-8644-bb5ff32d4ba0'
+  cognitiveServicesOpenAIUser: '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd'
+  azureAIUser: '53ca6127-db72-4b80-b1b0-d745d6d5456d'
+}
+
+// The project (agent runtime) can read the index, nothing more.
+resource projectReadsSearch 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(search.id, project.id, roles.searchIndexDataReader)
+  scope: search
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.searchIndexDataReader)
+    principalId: project.identity.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// Search can call the embedding model (to vectorise queries and documents).
+resource searchUsesEmbeddings 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(foundry.id, search.id, roles.cognitiveServicesOpenAIUser)
+  scope: foundry
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.cognitiveServicesOpenAIUser)
+    principalId: search.identity.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// You (developer): build agents in Foundry, build the index in Search.
+resource devFoundryUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(foundry.id, developerPrincipalId, roles.azureAIUser)
+  scope: foundry
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.azureAIUser)
+    principalId: developerPrincipalId
+    principalType: 'User'
+  }
+}
+
+resource devSearchContributor 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(search.id, developerPrincipalId, roles.searchServiceContributor)
+  scope: search
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.searchServiceContributor)
+    principalId: developerPrincipalId
+    principalType: 'User'
+  }
+}
+
+resource devSearchData 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(search.id, developerPrincipalId, roles.searchIndexDataContributor)
+  scope: search
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.searchIndexDataContributor)
+    principalId: developerPrincipalId
+    principalType: 'User'
+  }
+}
+
+// ---- Outputs -------------------------------------------------------------
+
+output foundryName string = foundry.name
+output projectEndpoint string = 'https://${foundry.name}.services.ai.azure.com/api/projects/${project.name}'
+output searchName string = search.name
+output searchEndpoint string = 'https://${search.name}.search.windows.net'
+output chatDeploymentName string = chatDeployment.name
+output embeddingDeploymentName string = embeddingDeployment.name
