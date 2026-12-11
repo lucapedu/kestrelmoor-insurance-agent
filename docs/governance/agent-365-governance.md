@@ -1,0 +1,101 @@
+# Security and governance: Luca Insurance Agent
+
+How the Kestrelmoor insurance agent is **observed, governed and secured**, using Microsoft Agent 365 terms (the control plane, not the builder). Kestrelmoor is fictional; this note is written as it would be for a client.
+
+## What kind of agent this is
+
+- **On-behalf-of (OBO) agent**, built in Copilot Studio (new agent experience). It acts with the **signed-in user's identity**: it only reads SharePoint content the user can read, and calls GetQuote with the user's own token.
+- Not an AI Teammate: it has no agent user account, mailbox or licence of its own (that pattern is in Frontier preview).
+- Channels: Microsoft 365 Copilot and Teams.
+
+## Observe: is it registered and visible?
+
+Checked in the lab tenant (lucalabs), 11 Dec 2026:
+
+| Where | What it shows |
+|---|---|
+| Microsoft 365 admin center → Agents → All agents (Registry, filter Platform: Copilot Studio) | Luca Insurance Agent, **Available**, version 1.0.14, owner and publisher: the lab admin, channels M365 Copilot + Teams |
+| Same pane | **Entra agent ID** assigned automatically (2fa5886d-…), no registration step needed |
+| Microsoft Entra admin center → Agents | 1 agent identity, 0 agent user accounts (as expected for an OBO agent); agent lifecycle policies (preview) available |
+| Admin center tabs | Details, Users, Data & tools, Permissions, Activity, Connected agents. **Security** and "Agents at risk" are locked ("Unlock with Agent 365"): they need the Agent 365 licence (included in Microsoft 365 E7) |
+
+Plus, outside Agent 365: Copilot Studio **Evaluate** (20-question set, 20/20) and **Monitor**, and Application Insights on the GetQuote API.
+
+## Govern: who is accountable, and what can an admin do?
+
+In the lab tenant, **owner and sponsor are both set to the lab admin account** on the agent identity in Entra. For a real client they would be different people:
+
+| Role | Who (Kestrelmoor) | Responsibility |
+|---|---|---|
+| **Owner** (technical) | Lead engineer | Builds and publishes; fixes failures; keeps the evaluation set green |
+| **Sponsor** (business) | Head of Customer Service | Accountable for what the agent tells customers; approves scope changes |
+| **Manager** | M365 / AI admin | Approves activation, blocks the agent if needed, reassigns ownership when people leave |
+| **Content owners** | One per product | Keep the policy documents in SharePoint current |
+
+Admin actions available today in the admin center: **Block / Unblock** (stops it in Copilot, Teams and other M365 apps), **Assign new owner** (no orphaned agents: "Without owners: 0"), tags, delete and restore (30 days), and publish/approve requests for org-wide availability.
+
+Change control: the agent is exported as a Power Platform solution into GitHub; instructions and the quote Skill are versioned; every change is re-tested with the evaluation set before publishing.
+
+## Secure: least privilege, no secrets
+
+| Area | Control |
+|---|---|
+| API access | Entra ID (App Service Authentication, Bicep): no token → 401. Function keys deleted |
+| Permission scope | The agent identity itself is granted only **`Runtime.All`** (the Copilot Studio runtime permission, shown in Entra). Calls to GetQuote use the **user's** delegated scope **`Quotes.Read`** through the connector, admin-consented. Compare a typical third-party tool asking for `Directory.ReadWrite.All`: that would let it change the whole directory. Ours can only run itself and read quotes, as the user |
+| SharePoint web part | Same scope via `AadHttpClient`, approved once in SharePoint admin → API access; CORS allows only the tenant's SharePoint origin, never `*` |
+| Knowledge | Grounded only on the Insurance Policies SharePoint library; user's own permissions apply (OBO) |
+| Secrets | None in the repo or pipeline: GitHub Actions uses OIDC federated credentials; storage via managed identity |
+| Data | No personal data needed for answers or quotes; nothing sensitive in logs |
+| Safety | Grounding rules, citations, refusal of out-of-scope questions; prompt-injection test passes |
+
+## How each platform plugs into Agent 365
+
+| Platform | Integration | Blueprint | Agent identity | AI Teammate |
+|---|---|---|---|---|
+| Copilot Studio (this agent) | Automatic | One external blueprint (Microsoft's) | Created automatically | No |
+| Agent Builder | Registry only | - | No Entra Agent ID | No |
+| Microsoft Foundry (the Foundry twin) | Automatic | Per agent or per project | Automatic or by code | Yes (hosted agents) |
+| Custom engine agents | Code-first (SDK + CLI) | Per agent recommended | 1..n, by code | Yes |
+| AWS Bedrock / Google Vertex | Admin sync (preview) | - | No Entra Agent ID | No |
+
+*Source: WM Reply Agent 365 webinar (Toby White and Pavel Danilchyk).* This is why the Copilot Studio agent sits under Microsoft's blueprint, and why the Foundry twin gets its own Kestrelmoor blueprint.
+
+## With an Agent 365 licence (client E7 tenant), I would also
+
+1. Apply the **Default policy template** at activation: Entra (Identity Protection, network visibility, agent lifecycle management), SharePoint (restrict external sharing, access control, agent access insights), Purview (audit, know-your-data, AI compliance assessment), Defender (investigation and hunting, real-time protection, preview).
+2. Use the **Security** tab and "Agents at risk" to review risks, and **Shadow AI** to find unmanaged agents.
+3. Set an **Entra agent lifecycle policy** so agents without an active owner or sponsor are flagged and reviewed.
+4. Keep **Power Platform DLP** so the agent can only use approved connectors (here: SharePoint and the Kestrelmoor Quotes connector).
+
+## Licensing: per human, not per agent
+
+Agent 365 is licensed **per human** (user, owner, sponsor or manager), standalone or through E7. Blueprints, agents and instances are not licensed separately, so one licensed sponsor can cover a fleet of on-behalf-of agents. Services can't be pooled to reduce licence counts. Microsoft recommends licensing everyone who interacts with a governed agent, every owner, sponsor and manager, and all M365 Copilot users; unlicensed users who benefit from premium features are out of compliance. For this lab agent, one standalone licence for the owner/sponsor (about £11.50 a month) would unlock the Security tab.
+
+### What works with, and without, an Agent 365 licence
+
+| Without a licence (what the lab tenant shows) | Unlocked by a licence (E7 or standalone) |
+|---|---|
+| Entra Agent ID: every agent gets an identity (ours: 2fa5886d-…) | Advanced usage insights |
+| Agent 365 Registry (Agents → All agents) | DSPM for agents, DLP, sensitivity labels, Insider Risk for agents |
+| Basic usage insights in M365 Copilot | Conditional Access and Identity Protection for agents |
+| Admin actions: publish, deploy, block, delete, approve, reassign owner | Defender for Agents: threat detection, hunting, investigation |
+| Agent audit logs and eDiscovery | Automated governance, policy templates, MCP/tool access control |
+
+The lucalabs tenant has the left column only, which is why the **Security** tab and "Agents at risk" say "Unlock with Agent 365".
+
+### Two agent shapes
+
+| | On-behalf-of (OBO) agents: GA | Autonomous / AI Teammate: preview |
+|---|---|---|
+| Identity and permissions | Run with the delegated permissions of a licensed user; can never exceed that user's scope | Own Entra Agent ID with mailbox, OneDrive and principal name; permissions independent of any one human |
+| Licensing | Per human: the sponsor's licence covers them all | Frontier preview: per agent instance; GA commercial model not yet published |
+| Platforms | Copilot Studio, Foundry, Agents Toolkit, open source | Hosted/custom agents |
+| Status | Today's GA scope of Agent 365 governance | Preview |
+
+**Luca Insurance Agent is an OBO agent (GA)**, covered by one licence for its owner and sponsor. An Agent 365 trial was started on 11 Dec 2026 (25 licences, one assigned to the lab admin, ends 10 Jan 2027), so the Security tab can now be re-checked. The Foundry twin will also be OBO unless we deliberately choose the AI Teammate shape.
+
+## Small fixes found during this review
+
+- The admin center shows the default Copilot Studio description ("Help employees stay informed…"). **Set a real description** in Copilot Studio so admins know what the agent does at a glance.
+
+*Sources: Microsoft Learn, "Build agents with Copilot Studio and Agent 365" and "Governance and lifecycle actions for agents"; Microsoft 365 admin center and Entra admin center in the lab tenant; WM Reply Agent 365 webinar (Toby White and Pavel Danilchyk; licensing section presented by Toby White).*
