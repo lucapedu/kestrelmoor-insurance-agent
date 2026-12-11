@@ -16,6 +16,12 @@ param agentIdentityPrincipalIds string = ''
 
 // Standard = processed in the deployment's region (UK South), the stricter residency option.
 // gpt-5.4-mini needs a quota raise on this subscription; swap these params when it is granted.
+@description('Base URL of the GetQuote API (the Function App), e.g. https://<app>.azurewebsites.net/api. Empty = no quotes connection.')
+param quotesApiBaseUrl string = ''
+
+@description('Application ID URI of the "Kestrelmoor Quotes API" app registration, e.g. api://<client-id>. Token audience for the GetQuote tool.')
+param quotesApiAudience string = ''
+
 param chatModelName string = 'gpt-4.1-mini'
 param chatModelVersion string = '2025-04-14'
 param chatSku string = 'Standard'
@@ -116,6 +122,29 @@ resource searchConnection 'Microsoft.CognitiveServices/accounts/projects/connect
   }
   // Last write on the account: after both model deployments.
   dependsOn: [ embeddingDeployment ]
+}
+
+// Project connection for the GetQuote OpenAPI tool. In new Foundry, a managed-identity
+// OpenAPI tool MUST go through a connection that holds the target and the token audience;
+// putting the audience on the tool itself fails with "remote tool call failed".
+// The token is issued to the PROJECT managed identity (authType ProjectManagedIdentity).
+resource quotesConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-06-01' = if (!empty(quotesApiBaseUrl) && !empty(quotesApiAudience)) {
+  parent: project
+  name: 'kestrelmoor-quotes'
+  properties: {
+    category: 'OpenAPI'
+    group: 'GenericProtocol'
+    // Valid service value (what the portal creates), not yet in the Bicep type definitions.
+    #disable-next-line BCP036
+    authType: 'ProjectManagedIdentity'
+    target: quotesApiBaseUrl
+    audience: quotesApiAudience
+    isSharedToAll: false
+    metadata: {
+      type: 'openapi'
+    }
+  }
+  dependsOn: [ searchConnection ]
 }
 
 // ---- Role assignments (least privilege) ----------------------------------
