@@ -27,7 +27,7 @@ Reply in this exact layout, using the values the tool returned:
 
 **Kestrelmoor {product} insurance: indicative quote**
 
-| | |
+| Item | Amount |
 |---|---|
 | Per year | £{annualPremium} |
 | Per month | £{monthlyPremium} |
