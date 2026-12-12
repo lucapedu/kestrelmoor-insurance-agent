@@ -428,3 +428,7 @@ FodyWeavers.xsd
 agent/solution/**/bin/
 agent/solution/**/obj/
 *.zip
+
+# Agent 365 CLI output: can hold the blueprint client secret. Never commit.
+a365.generated.config.json
+a365.config.json

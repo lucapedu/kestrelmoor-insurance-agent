@@ -25,7 +25,7 @@ See [docs/architecture.md](docs/architecture.md) for the full diagram and the re
 flowchart LR
     user([User in Teams / Copilot])
     subgraph M365 [Microsoft 365 tenant]
-        agent[Copilot Studio agent<br/>Luca Insurance Agent]
+        agent[Copilot Studio agent<br/>Kestrelmoor Insurance Agent]
         sp[(SharePoint<br/>8 policy documents)]
         conn[Custom connector<br/>Kestrelmoor Quotes<br/>OAuth 2.0]
         entra{{Microsoft Entra ID<br/>scope Quotes.Read}}
@@ -71,15 +71,16 @@ flowchart LR
         conn[Connection: kestrelmoor-quotes<br/>project managed identity]
     end
     subgraph Azure [Azure: rg-kestrelmoor-dev]
-        auth[Easy Auth<br/>token audience check]
-        func[GetQuote Function<br/>checks Quotes.Invoke / Quotes.Read]
-        ai[(Application Insights<br/>agent traces + API telemetry)]
+        auth[Easy Auth]
+        func[GetQuote Function<br/>role or scope check]
+        ai[(Application Insights)]
     end
-    cli -- Responses API, Entra ID --> agent
-    agent -- policy_search tool --> search
-    agent -- GetQuote tool --> conn --> auth --> func
-    agent -. traces .-> ai
-    func -. telemetry .-> ai
+    cli -- Responses API --> agent
+    agent -- search --> search
+    agent -- quote --> conn
+    conn --> auth --> func
+    agent --> ai
+    func --> ai
 ```
 
 ```powershell

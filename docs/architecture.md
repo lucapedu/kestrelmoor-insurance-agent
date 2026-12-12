@@ -7,7 +7,7 @@ flowchart TB
     user([User in Teams / Microsoft 365 Copilot])
 
     subgraph M365 [Microsoft 365 tenant: lucalabs]
-        agent[Copilot Studio agent<br/>Luca Insurance Agent<br/>instructions + grounding rules]
+        agent[Copilot Studio agent<br/>Kestrelmoor Insurance Agent<br/>instructions + grounding rules]
         sp[(SharePoint site<br/>Insurance Policies<br/>8 policy documents)]
         conn[Power Platform custom connector<br/>Kestrelmoor Quotes<br/>OAuth 2.0, user identity]
         entra{{Microsoft Entra ID<br/>API app: Kestrelmoor Quotes API<br/>scope Quotes.Read}}

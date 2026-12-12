@@ -1,4 +1,6 @@
-# Security and governance: Luca Insurance Agent
+# Security and governance: Kestrelmoor Insurance Agent
+
+> Screenshots show the agent's display name in the lab tenant, which differs from the name used in these docs.
 
 How the Kestrelmoor insurance agent is **observed, governed and secured**, using Microsoft Agent 365 terms (the control plane, not the builder). Kestrelmoor is fictional; this note is written as it would be for a client.
 
@@ -14,7 +16,7 @@ Checked in the lab tenant (lucalabs), 11 Dec 2026:
 
 | Where | What it shows |
 |---|---|
-| Microsoft 365 admin center → Agents → All agents (Registry, filter Platform: Copilot Studio) | Luca Insurance Agent, **Available**, version 1.0.14, owner and publisher: the lab admin, channels M365 Copilot + Teams |
+| Microsoft 365 admin center → Agents → All agents (Registry, filter Platform: Copilot Studio) | Kestrelmoor Insurance Agent, **Available**, version 1.0.14, owner and publisher: the lab admin, channels M365 Copilot + Teams |
 | Same pane | **Entra agent ID** assigned automatically (2fa5886d-…), no registration step needed |
 | Microsoft Entra admin center → Agents | 1 agent identity, 0 agent user accounts (as expected for an OBO agent); agent lifecycle policies (preview) available |
 | Admin center tabs | Details, Users, Data & tools, Permissions, Activity, Connected agents. **Security** and "Agents at risk" are locked ("Unlock with Agent 365"): they need the Agent 365 licence (included in Microsoft 365 E7) |
@@ -92,10 +94,25 @@ The lucalabs tenant has the left column only, which is why the **Security** tab 
 | Platforms | Copilot Studio, Foundry, Agents Toolkit, open source | Hosted/custom agents |
 | Status | Today's GA scope of Agent 365 governance | Preview |
 
-**Luca Insurance Agent is an OBO agent (GA)**, covered by one licence for its owner and sponsor. An Agent 365 trial was started on 11 Dec 2026 (25 licences, one assigned to the lab admin, ends 10 Jan 2027), so the Security tab can now be re-checked. The Foundry twin will also be OBO unless we deliberately choose the AI Teammate shape.
+**Kestrelmoor Insurance Agent is an OBO agent (GA)**, covered by one licence for its owner and sponsor. An Agent 365 trial was started on 11 Dec 2026 (25 licences, one assigned to the lab admin, ends 10 Jan 2027), so the Security tab can now be re-checked. The Foundry twin will also be OBO unless we deliberately choose the AI Teammate shape.
 
 ## Small fixes found during this review
 
 - The admin center shows the default Copilot Studio description ("Help employees stay informed…"). **Set a real description** in Copilot Studio so admins know what the agent does at a glance.
 
 *Sources: Microsoft Learn, "Build agents with Copilot Studio and Agent 365" and "Governance and lifecycle actions for agents"; Microsoft 365 admin center and Entra admin center in the lab tenant; WM Reply Agent 365 webinar (Toby White and Pavel Danilchyk; licensing section presented by Toby White).*
+
+## Kestrelmoor agent blueprint (12 Dec 2026)
+
+Created with the Agent 365 CLI (`a365 setup blueprint --agent-name "Kestrelmoor Foundry Agent" --no-endpoint`, version 3.0.6, after a `--dry-run`): an Entra agent identity blueprint with the lab admin as owner and sponsor, and no Azure infrastructure.
+
+| Step | What the CLI did by default | What we did | Why |
+|---|---|---|---|
+| Delegated permissions | Asked an admin to consent to mail read/write and send, chats, all users' profiles, all site collections, all files, channel messages | **Denied** the consent, in the browser and in the CLI prompt | Those defaults suit an M365 "teammate" agent. Ours needs none of them. |
+| Inheritable permissions | Set Microsoft Graph to `allAllowed` (scopes and roles) | **Deleted** the entry through Microsoft Graph (`DELETE .../agentIdentityBlueprint/inheritablePermissions/{Graph app ID}`) | With `allAllowed`, any future consent on the blueprint flows down to every agent identity created from it. |
+| Result | | No delegated grants on the blueprint principal (checked with `oauth2PermissionGrants`), and an empty inheritable list | Least privilege by configuration, not by luck. |
+
+Foundry creates its own blueprint and identity for each agent, and registers the agent in Agent 365 automatically. Pointing a Foundry agent at a custom blueprint isn't documented, so this repo doesn't claim one blueprint for both platforms. The Kestrelmoor blueprint is the governed template for agents we host ourselves.
+
+`a365.generated.config.json` (CLI output that can hold a client secret) is in `.gitignore`.
+
