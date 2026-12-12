@@ -47,3 +47,20 @@ Test methods: **Compare meaning** (pass score 70, against the expected response)
 | 2 | 11 Dec 2026 | 20/20 | 18/20 | | After the Q10 instruction fix. Only Q19 and Q20 fail General quality, which marks correct refusals as "not answered" |
 
 Lesson: an LLM judge needs reading, not just a score. In run 1, three of the four "failures" were the judge and one was the agent. One instruction line fixed the agent; Compare meaning (against expected answers) is the gate, General quality is a second opinion.
+
+## Foundry twin: the same 20 questions in CI
+
+The Foundry twin is scored on the same questions (`eval/foundry/eval-cases.json`) by `tools/Kestrelmoor.AgentEval`, on every push, in the `agent-eval` job of `.github/workflows/deploy.yml`.
+
+- **Exact checks:** the expected tool was called (policy search or GetQuote), key figures are present (commas and £ ignored), and nothing forbidden appears (for example lines from the system prompt).
+- **LLM judge** (Microsoft.Extensions.AI.Evaluation, scores 1 to 5, pass at 3): equivalence with the expected answer, relevance, and groundedness against the policy sections the agent actually cited.
+- **Gate:** 90% of cases. The job summary shows the table, and failed answers are printed in full.
+
+| Run | Date | Result | Notes |
+|---|---|---|---|
+| Local 1 | 12 Dec 2026 | 17/20 | Q13 and Q15: Foundry ends the response when the API returns 400, so the model never saw the reason. Fixed with `/api/agent/quote` (errors as data). Q20: blocked by the prompt shield, which is the right outcome, now counted as a pass. |
+| CI #24 | 12 Dec 2026 | 19/20 | Q7 left out the £75 phone excess. Tool calls 20/20, groundedness 5.0. |
+| CI #25 | 12 Dec 2026 | 19/20 | Q7 fixed by an instruction; Q10 then left out the £500 escape of water excess. Same pattern twice, so the rule became "every policy you mention states its excess". |
+| CI #26 | 12 Dec 2026 | **20/20** | Agent v10. Tool calls 20/20; equivalence 4.7, relevance 4.2, groundedness 5.0. |
+
+Lesson: the same failure twice is a requirement, not noise. And an eval gate on a second platform finds integration bugs that a demo never shows.

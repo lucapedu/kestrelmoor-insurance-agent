@@ -2,7 +2,9 @@
 
 [![Build, test and deploy](https://github.com/lucapedu/kestrelmoor-insurance-agent/actions/workflows/deploy.yml/badge.svg)](https://github.com/lucapedu/kestrelmoor-insurance-agent/actions/workflows/deploy.yml)
 
-A Microsoft 365 Copilot agent for a fictional UK insurer, **Kestrelmoor Insurance**. Customers and staff ask it about cover, exclusions and claims. It answers from the policy documents in SharePoint, with citations, and it gets live prices from a secured C# API on Azure.
+A Microsoft 365 Copilot agent for a fictional UK insurer, **Kestrelmoor Insurance**. Customers and staff ask it about cover, exclusions and claims. It answers from the policy documents, with citations, and it gets live prices from a secured C# API on Azure.
+
+It is built **twice, on one API**: a low-code agent in **Copilot Studio** (in Teams and Microsoft 365 Copilot) and a pro-code twin in **C# on Microsoft Foundry**. Both answer the same 20 evaluation questions and call the same GetQuote Function.
 
 > Kestrelmoor is fictional. All policies and data in this repo are sample data made for this project.
 
@@ -41,19 +43,75 @@ flowchart LR
     func --> ai
 ```
 
+## Two builds, one API
+
+| | Copilot Studio agent | Foundry twin (C#) |
+| --- | --- | --- |
+| Where users meet it | Teams and Microsoft 365 Copilot | Any app, through the Responses API (CLI in `src/Kestrelmoor.FoundryAgent`) |
+| Defined in | Power Platform solution (`agent/solution/`) | C# with `Azure.AI.Projects` (`AgentFactory.cs`), instructions in `agent/foundry/` |
+| Knowledge | SharePoint site, 8 policy documents | Azure AI Search index: 46 policy sections, hybrid + semantic ranking, built by `tools/Kestrelmoor.PolicyIndexer` |
+| GetQuote auth | Custom connector, OAuth 2.0 **as the user** (scope `Quotes.Read`) | Project connection, **as the Foundry project's managed identity** (app role `Quotes.Invoke`) |
+| GetQuote route | `POST /api/quote` (validation errors as `400`) | `POST /api/agent/quote` (validation errors as data, so the model can explain them) |
+| Safety | Copilot Studio content moderation | Named content filter `kestrelmoor-guardrails` in Bicep: jailbreak + indirect attack shields |
+| Observability | Copilot Studio analytics | Foundry tracing to the same Application Insights as the Function |
+| Evaluation | Copilot Studio Evaluate tab: 20/20 (Compare meaning) | `tools/Kestrelmoor.AgentEval` in GitHub Actions: 20/20, gate 90% |
+| Infrastructure | `infra/main.bicep` (Function, Key Vault) | `infra/foundry.bicep` (Foundry, model deployments, AI Search, connections, roles) |
+| Best when | Fast delivery inside Microsoft 365, makers can own it | Custom orchestration, CI quality gates, full control of tools and identity |
+
+**Why both?** Most clients start low-code and some outgrow it. Building both against one API and one eval set shows where each fits, and that the switch doesn't mean starting again. The API, the policies and the questions stay the same.
+
+### The Foundry twin
+
+```mermaid
+flowchart LR
+    cli([Client app / CLI])
+    subgraph Foundry [Microsoft Foundry project: kestrelmoor-twin]
+        agent[Agent: kestrelmoor-insurance-twin<br/>gpt-4.1-mini, Standard, UK South<br/>guardrails: kestrelmoor-guardrails]
+        search[(Azure AI Search<br/>kestrelmoor-policies<br/>hybrid + semantic)]
+        conn[Connection: kestrelmoor-quotes<br/>project managed identity]
+    end
+    subgraph Azure [Azure: rg-kestrelmoor-dev]
+        auth[Easy Auth<br/>token audience check]
+        func[GetQuote Function<br/>checks Quotes.Invoke / Quotes.Read]
+        ai[(Application Insights<br/>agent traces + API telemetry)]
+    end
+    cli -- Responses API, Entra ID --> agent
+    agent -- policy_search tool --> search
+    agent -- GetQuote tool --> conn --> auth --> func
+    agent -. traces .-> ai
+    func -. telemetry .-> ai
+```
+
+```powershell
+az login
+dotnet run --project src\Kestrelmoor.FoundryAgent -- deploy        # new agent version from agent/foundry/
+dotnet run --project src\Kestrelmoor.FoundryAgent -- ask "My 9-year-old dog needs surgery costing 3000 pounds. How much will I pay?"
+dotnet run --project tools\Kestrelmoor.AgentEval                    # the 20-question eval, report in eval/foundry/results/
+```
+
+Set-up order in a new environment: deploy `infra/foundry.bicep`, run `tools/Kestrelmoor.PolicyIndexer`, deploy the agent once (Foundry then creates the agent identities), then run `infra/scripts/grant-agent-access.ps1` as an admin to grant the identities their roles.
+
 ## Repository layout
 
 | Folder | Contents |
 | --- | --- |
 | `src/Kestrelmoor.Quotes/` | GetQuote Azure Function (C#, .NET 10, isolated worker) |
-| `tests/Kestrelmoor.Quotes.Tests/` | xUnit tests for the pricing logic (12 tests) |
-| `infra/main.bicep` | All Azure resources, including authentication |
-| `.github/workflows/deploy.yml` | Build, test, deploy and smoke test on every push to `main` |
+| `tests/Kestrelmoor.Quotes.Tests/` | xUnit tests for the pricing logic and the caller authorisation (28 tests) |
+| `infra/main.bicep` | GetQuote's Azure resources, including authentication |
+| `infra/foundry.bicep` | Foundry account and project, models, AI Search, connections, guardrails, tracing, roles |
+| `infra/scripts/grant-agent-access.ps1` | One-off admin step: app role and Search roles for the Foundry identities |
+| `.github/workflows/deploy.yml` | Build, test, deploy, smoke test, then deploy and evaluate the Foundry agent on every push to `main` |
 | `agent/solution/` | The agent as a Power Platform solution (unpacked source) |
 | `agent/instructions.md` | The agent's instructions, readable without opening the solution |
 | `agent/getquote.openapi.yaml` | OpenAPI definition used by the custom connector |
 | `sample-policies/` | The 8 fictional Kestrelmoor policies used as the agent's knowledge |
 | `spfx/quote-webpart/` | SharePoint web part (SPFx, React + Fluent UI) that calls GetQuote |
+| `src/Kestrelmoor.FoundryAgent/` | Foundry twin: deploy, ask and chat (C#, `Azure.AI.Projects`) |
+| `agent/foundry/` | Foundry twin's instructions and GetQuote OpenAPI definition |
+| `data/policies/` | The 8 policies as Markdown, the source of the search index |
+| `tools/Kestrelmoor.PolicyIndexer/` | Builds the AI Search index: one chunk per policy section, with vectors |
+| `tools/Kestrelmoor.AgentEval/` | Eval gate for the Foundry twin (exact checks + LLM judge) |
+| `eval/` | Both eval sets and results (`eval/evaluation.md`, `eval/foundry/`) |
 
 ## The GetQuote API
 
@@ -82,6 +140,8 @@ Products: `home`, `motor`, `travel`, `pet`, `landlord`, `renters`, `gadget`, `in
 
 Price = base premium × age factor × area factor, plus Insurance Premium Tax (12%, or 20% for travel, as in the UK). Invalid input returns `400` with every validation error, so the agent can ask for exactly what is missing.
 
+`POST /api/agent/quote` applies the same rules and the same authorisation, for the Foundry agent. Invalid input returns `200` with `{ "quoted": false, "errors": [...] }`, because Foundry's OpenAPI tool ends the whole response on any non-2xx answer, and the model would never see the reason.
+
 ## SharePoint web part (SPFx 1.24)
 
 `spfx/quote-webpart` is a React + Fluent UI form that calls the same GetQuote API as the agent. It uses `AadHttpClient` to get an Entra token for `Quotes.Read` (approved once in SharePoint admin, API access), and the Function App allows only the SharePoint origin via CORS in Bicep.
@@ -92,6 +152,8 @@ Price = base premium × age factor × area factor, plus Insurance Premium Tax (1
 - **User identity, not a service account.** The connector signs in as the user (OAuth 2.0, single sign-on in Teams), so every call is made on behalf of a real person.
 - **No secrets in the repo.** Storage is reached through the Function App's managed identity (`allowSharedKeyAccess: false`). GitHub Actions signs in to Azure with OIDC federated credentials, so no Azure password is stored in GitHub. The connector's client secret lives only in Power Platform.
 - **Least privilege.** The deployment identity has Contributor and Role Based Access Control Administrator on one resource group only.
+- **Permission, not just authentication.** Easy Auth only proves a token is for this API, and any identity in the tenant can get one. So the Function also checks *what* the caller may do: users need the delegated scope `Quotes.Read`, and apps and agents need the app role `Quotes.Invoke`. Named service principals can be allow-listed (`Quotes__AllowedCallerObjectIds`, set from a GitHub variable), because a new app role only reaches a cached managed identity token after it refreshes (up to 24 hours).
+- **Foundry runs keyless.** Local auth is disabled on Foundry and AI Search; the agent's tools run as Entra identities with read-only roles (Search Index Data Reader + Reader).
 - **No personal data in logs.** The API logs the product, quote ID and premium, never the age or postcode.
 - **Secrets have a home.** A Key Vault (RBAC mode) is deployed with the app. The Function's managed identity can only read secrets, and every access is audited in Log Analytics.
 
@@ -99,7 +161,8 @@ Price = base premium × age factor × area factor, plus Insurance Premium Tax (1
 
 - 12 unit tests on the pricing logic, with the clock injected through `TimeProvider` so results never change from day to day.
 - The pipeline runs every test before deploying, then checks that the live API refuses a call without a token.
-- The agent passes 10 of 10 test questions, with citations. Tuning fixed three real problems: picking the wrong policy, asking for details it already had, and inventing a contact email address.
+- **Copilot Studio agent:** 20/20 on the eval set (Compare meaning), with citations. Tuning fixed real problems: picking the wrong policy, asking for details it already had, inventing a contact email address, and a multi-policy question. See [eval/evaluation.md](eval/evaluation.md).
+- **Foundry twin:** every push deploys a new agent version and runs the same 20 questions in GitHub Actions. Exact checks (right tool, key figures, no prompt leak) plus an LLM judge (Microsoft.Extensions.AI.Evaluation: equivalence, relevance, groundedness against the sections the agent cited). The run fails under 90%. Latest: 20/20, tool calls 20/20, groundedness 5.0.
 
 ## Run it yourself
 
@@ -134,6 +197,7 @@ pac solution import --path bin\Debug\KestrelmoorInsuranceAgent.zip
 
 ## Next iterations
 
-- **Application Insights dashboard**: calls, latency, failures and a custom event per quote. Tracing is already covered in the Foundry version.
+- **Application Insights dashboard**: calls, latency, failures and a custom event per quote. Agent tracing is already on in the Foundry twin.
 - **"Email me this quote" tool**: the agent sends the quote by email after the user confirms, using only the Mail.Send permission (least privilege).
-- **Foundry version of the agent**: the same assistant in C# on Microsoft Foundry, for when requirements outgrow low-code.
+- **Multi-agent**: a front agent routing to a policy agent and a quote agent, each with its own identity.
+- **Agent 365 governance**: both agents in one registry, with owner, sponsor and policies (see `docs/governance/`).
