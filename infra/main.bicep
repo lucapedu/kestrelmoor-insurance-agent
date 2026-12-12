@@ -7,6 +7,9 @@ param location string = resourceGroup().location
 @description('Client ID of the "Kestrelmoor Quotes API" app registration. Empty = no Entra auth.')
 param apiClientId string = ''
 
+@description('Comma-separated object IDs of service principals allowed to call GetQuote without the Quotes.Invoke role in their token (for example the Foundry project identity). Takes effect at once; a new app role only reaches cached managed identity tokens after they refresh.')
+param allowedCallerObjectIds string = ''
+
 @description('Short prefix used in resource names.')
 param baseName string = 'kmquotes'
 
@@ -88,6 +91,7 @@ resource functionApp 'Microsoft.Web/sites@2024-04-01' = {
       appSettings: [
         { name: 'AzureWebJobsStorage__accountName', value: storage.name }
         { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsights.properties.ConnectionString }
+        { name: 'Quotes__AllowedCallerObjectIds', value: allowedCallerObjectIds }
       ]
       cors: {
         allowedOrigins: [

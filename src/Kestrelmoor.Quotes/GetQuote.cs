@@ -17,7 +17,7 @@ public sealed class GetQuote(IQuoteCalculator calculator, ILogger<GetQuote> logg
         // Local runs (func start) have no Easy Auth, so the check is skipped only in Development.
         if (!IsLocalDevelopment())
         {
-            var auth = CallerAuthorization.Check(req.Headers[CallerAuthorization.HeaderName]);
+            var auth = CallerAuthorization.Check(req.Headers[CallerAuthorization.HeaderName], AllowedCallers);
             if (!auth.IsAllowed)
             {
                 logger.LogWarning("Quote request forbidden: {Reason}", auth.Reason);
@@ -52,6 +52,10 @@ public sealed class GetQuote(IQuoteCalculator calculator, ILogger<GetQuote> logg
 
         return new OkObjectResult(result.Quote);
     }
+
+    // Service principals allowed without the app role (app setting, set by infra/main.bicep).
+    private static readonly IReadOnlySet<string> AllowedCallers =
+        AllowList.Parse(Environment.GetEnvironmentVariable("Quotes__AllowedCallerObjectIds"));
 
     private static bool IsLocalDevelopment() =>
         string.Equals(Environment.GetEnvironmentVariable("AZURE_FUNCTIONS_ENVIRONMENT"), "Development", StringComparison.OrdinalIgnoreCase)

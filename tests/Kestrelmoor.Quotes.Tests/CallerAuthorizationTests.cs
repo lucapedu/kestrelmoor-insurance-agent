@@ -67,4 +67,41 @@ public class CallerAuthorizationTests
     {
         Assert.False(CallerAuthorization.Check(header).IsAllowed);
     }
+
+    private const string ProjectIdentity = "11111111-2222-3333-4444-555555555555";
+    private const string OidType = "http://schemas.microsoft.com/identity/claims/objectidentifier";
+
+    [Fact]
+    public void Allow_listed_app_without_role_is_allowed()
+    {
+        // The cached-token case: the identity is right, the role is assigned, but the token predates it.
+        var result = CallerAuthorization.Check(Header((OidType, ProjectIdentity), ("azp", "app")), AllowList.Parse($" {ProjectIdentity.ToUpperInvariant()} ,other"));
+        Assert.True(result.IsAllowed);
+        Assert.Equal("allow-listed caller", result.Reason);
+    }
+
+    [Fact]
+    public void App_not_on_the_list_is_still_forbidden()
+    {
+        var result = CallerAuthorization.Check(Header((OidType, "99999999-0000-0000-0000-000000000000")), AllowList.Parse(ProjectIdentity));
+        Assert.False(result.IsAllowed);
+    }
+
+    [Fact]
+    public void User_token_cannot_use_the_allow_list()
+    {
+        // A user's token carries a scope; users must have Quotes.Read, even if their oid were listed.
+        var result = CallerAuthorization.Check(Header((OidType, ProjectIdentity), ("scp", "User.Read")), AllowList.Parse(ProjectIdentity));
+        Assert.False(result.IsAllowed);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" , ")]
+    public void Empty_allow_list_allows_nobody(string? setting)
+    {
+        Assert.Empty(AllowList.Parse(setting));
+        Assert.False(CallerAuthorization.Check(Header((OidType, ProjectIdentity)), AllowList.Parse(setting)).IsAllowed);
+    }
 }

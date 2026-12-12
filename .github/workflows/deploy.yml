@@ -70,6 +70,7 @@ jobs:
             -g "$RESOURCE_GROUP" \
             -f infra/main.bicep \
             -p apiClientId=${{ vars.API_CLIENT_ID }} \
+            -p "allowedCallerObjectIds=${{ vars.ALLOWED_CALLER_OBJECT_IDS }}" \
             --query properties.outputs.functionAppName.value -o tsv)
           echo "app=$APP" >> "$GITHUB_OUTPUT"
 

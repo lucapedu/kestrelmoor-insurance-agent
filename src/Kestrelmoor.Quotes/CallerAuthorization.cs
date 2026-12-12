@@ -28,7 +28,12 @@ public static class CallerAuthorization
         "http://schemas.microsoft.com/identity/claims/scope",
     };
 
-    public static AuthorizationResult Check(string? clientPrincipalHeader)
+    /// <param name="allowedCallerObjectIds">
+    /// Explicit allow-list of service principal object IDs (app setting Quotes__AllowedCallerObjectIds).
+    /// Takes effect immediately, unlike a new app role, which only appears in tokens issued after the
+    /// assignment (managed identity tokens are cached for up to 24 hours).
+    /// </param>
+    public static AuthorizationResult Check(string? clientPrincipalHeader, IReadOnlySet<string>? allowedCallerObjectIds = null)
     {
         if (string.IsNullOrWhiteSpace(clientPrincipalHeader))
             return AuthorizationResult.Deny("No caller identity (request did not come through Easy Auth).");
@@ -59,14 +64,28 @@ public static class CallerAuthorization
         if (hasScope)
             return AuthorizationResult.Allow($"delegated scope {DelegatedScope}");
 
+        var oid = claims.FirstOrDefault(c => c.Typ.EndsWith("objectidentifier", StringComparison.OrdinalIgnoreCase) || c.Typ == "oid")?.Val;
+        // Only app-only tokens can be allow-listed: a token with a scope is a user, and users need Quotes.Read.
+        var isAppOnly = !claims.Any(c => ScopeClaimTypes.Contains(c.Typ));
+        if (oid is not null && isAppOnly && allowedCallerObjectIds?.Contains(oid) == true)
+            return AuthorizationResult.Allow("allow-listed caller");
+
         // Claim TYPES only (no values) so nothing personal reaches the logs.
         var types = string.Join(", ", claims.Select(c => c.Typ).Distinct());
-        return AuthorizationResult.Deny($"Caller has neither app role {AppRole} nor scope {DelegatedScope}. Claim types: {types}. Caller oid: {claims.FirstOrDefault(c => c.Typ.EndsWith("objectidentifier"))?.Val}, azp: {claims.FirstOrDefault(c => c.Typ == "azp")?.Val}");
+        return AuthorizationResult.Deny($"Caller has neither app role {AppRole} nor scope {DelegatedScope}. Claim types: {types}. Caller oid: {oid}, azp: {claims.FirstOrDefault(c => c.Typ == "azp")?.Val}");
     }
 
     private sealed record ClientPrincipal(string? Auth_Typ, string? Name_Typ, string? Role_Typ, List<PrincipalClaim>? Claims);
 
     private sealed record PrincipalClaim(string Typ, string Val);
+}
+
+public static class AllowList
+{
+    /// <summary>Parses "id1,id2" (the app setting) into a case-insensitive set. Empty or missing = nobody.</summary>
+    public static IReadOnlySet<string> Parse(string? value) =>
+        (value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 }
 
 public sealed record AuthorizationResult(bool IsAllowed, string Reason)
