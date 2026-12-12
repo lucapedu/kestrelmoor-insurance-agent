@@ -43,10 +43,11 @@ public class CallerAuthorizationTests
     public void Valid_token_without_role_or_scope_is_forbidden()
     {
         // The gap Easy Auth alone leaves open: any managed identity in the tenant can get a token for the API.
-        var result = CallerAuthorization.Check(Header(("aud", "api://quotes"), ("azp", "any-app-in-tenant")));
+        var result = CallerAuthorization.Check(Header(("aud", "api://quotes"), ("azp", "any-app-in-tenant"), ("name", "Jane Customer")));
         Assert.False(result.IsAllowed);
         Assert.Contains("aud", result.Reason);       // claim types are logged for diagnosis...
-        Assert.DoesNotContain("any-app-in-tenant", result.Reason); // ...but never claim values
+        Assert.Contains("any-app-in-tenant", result.Reason); // app IDs are logged...
+        Assert.DoesNotContain("Jane Customer", result.Reason); // ...but never personal values
     }
 
     [Fact]
