@@ -60,7 +60,7 @@ Change control: the agent is exported as a Power Platform solution into GitHub; 
 | Custom engine agents | Code-first (SDK + CLI) | Per agent recommended | 1..n, by code | Yes |
 | AWS Bedrock / Google Vertex | Admin sync (preview) | - | No Entra Agent ID | No |
 
-*Source: WM Reply Agent 365 webinar (Toby White and Pavel Danilchyk).* This is why the Copilot Studio agent sits under Microsoft's blueprint, and why the Foundry twin gets its own Kestrelmoor blueprint.
+*Source: WM Reply Agent 365 webinar (Toby White and Pavel Danilchyk).* This is why the Copilot Studio agent sits under Microsoft's blueprint. Foundry creates its own blueprint and identity for each agent (see the blueprint section below).
 
 ## With an Agent 365 licence (client E7 tenant), I would also
 
@@ -94,7 +94,7 @@ The lucalabs tenant has the left column only, which is why the **Security** tab 
 | Platforms | Copilot Studio, Foundry, Agents Toolkit, open source | Hosted/custom agents |
 | Status | Today's GA scope of Agent 365 governance | Preview |
 
-**Kestrelmoor Insurance Agent is an OBO agent (GA)**, covered by one licence for its owner and sponsor. An Agent 365 trial was started on 11 Dec 2026 (25 licences, one assigned to the lab admin, ends 10 Jan 2027), so the Security tab can now be re-checked. The Foundry twin will also be OBO unless we deliberately choose the AI Teammate shape.
+**Kestrelmoor Insurance Agent is an OBO agent (GA)**, covered by one licence for its owner and sponsor. An Agent 365 trial was started on 11 Dec 2026 (25 licences, one assigned to the lab admin, ends 10 Jan 2027), so the Security tab could be re-checked. On 12 Dec it was unlocked, but **Dynamic agent risk** showed "Not available", with runtime, exposure and blast radius all empty. That's expected here: risk signals come from Entra ID Protection and Defender detections, most of which need Entra ID P2 or Defender licences that this Business Standard lab doesn't have. The Foundry twin will also be OBO unless we deliberately choose the AI Teammate shape.
 
 ## Small fixes found during this review
 
@@ -152,3 +152,31 @@ Verified after the policy took effect: a home quote in Teams still works (£336.
 Unified audit logging was **off by default** in this new tenant, and turning it on failed at first because the tenant was still "dehydrated": the Exchange Online organisation set-up hadn't completed. After "Complete organizational setup" in Purview, `Set-AdminAuditLogConfig -UnifiedAuditLogIngestionEnabled $true` was accepted. Ingestion takes time to switch on, so the search for the agent's `CopilotInteraction` records is **pending** and not yet verified.
 
 Lesson: in a new tenant, turn on auditing on day one, before you need the evidence.
+
+## Verified in the lab vs needs premium licences
+
+The lab runs Microsoft 365 Business Standard, a Copilot trial and an Agent 365 trial. Everything in the first table was checked hands-on on 11 to 12 Dec 2026. The second table is what a client tenant with premium licences (for example E5 or E7) would add. Those items weren't tested here, so they're listed, not claimed.
+
+| Control | Copilot Studio agent | Foundry twin | Evidence |
+|---|---|---|---|
+| Entra Agent ID (own identity) | Yes (Microsoft's blueprint) | Yes (Foundry-created blueprint per agent) | Entra → Agents |
+| Agent 365 registry | Yes | Yes, registered automatically | Microsoft 365 admin center → Agents |
+| Owner and sponsor | Yes | Yes (Kestrelmoor blueprint) | Agent and blueprint pages |
+| Least-privilege API access | Delegated scope `Quotes.Read` | App role `Quotes.Invoke` / allow-list, project identity | Function logs, 28 unit tests |
+| Custom blueprint without broad permissions | n/a | Kestrelmoor blueprint: no grants, no inheritable permissions | Graph checks (G2) |
+| Defender hunting across platforms | Yes | Yes | `AgentsInfo` query (G3) |
+| Data policy (DLP) | Yes: approved connectors only | n/a (Azure RBAC + guardrails instead) | Power Platform data policy (G4) |
+| Prompt-injection protection | Copilot Studio content moderation | `kestrelmoor-guardrails` (jailbreak + indirect attack) | Eval Q20 (F4/F5) |
+| Tracing / telemetry | Copilot Studio analytics | Foundry tracing to Application Insights | Traces (F5) |
+| Evaluation | 20/20 (Copilot Studio Evaluate) | 20/20 (CI gate, 90%) | `eval/evaluation.md` |
+| Audit log | Enabled; `CopilotInteraction` search pending | Azure activity and App Insights | Purview Audit (G4) |
+| Agent risk score (Security tab) | Tab unlocked, risk "Not available" | Not checked | Needs the premium signals below |
+
+| Needs premium licences (not tested here) | Typical licence |
+|---|---|
+| Dynamic agent risk with real detections, "Agents at risk" | Entra ID P2 + Defender, with Agent 365 |
+| Conditional Access for agent identities (G5) | Entra ID P1/P2 |
+| DSPM for AI, sensitivity labels, Insider Risk for agents | Purview in E5 / E7 |
+| Defender for Agents alerts and real-time protection | Defender in E5 / E7 with Agent 365 |
+| Agent 365 policy templates and Shadow AI discovery | Agent 365 (E7 or standalone, full) |
+
