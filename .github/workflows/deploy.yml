@@ -89,3 +89,46 @@ jobs:
             -d '{"product":"home","age":40,"postcode":"CB1 2AB"}')
           echo "HTTP $CODE"
           test "$CODE" = "401"
+
+  # F4: evaluation gate for the Foundry twin. Deploys a new agent version from this commit's
+  # instructions, asks it the 20 eval questions, scores the answers, and fails the run if the
+  # pass rate is under 90%. Report: job summary + artifact "agent-eval-report".
+  agent-eval:
+    needs: deploy
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy agent version
+        id: agent
+        run: |
+          OUT=$(dotnet run --project src/Kestrelmoor.FoundryAgent -c Release -- deploy)
+          echo "$OUT"
+          echo "version=$(echo "$OUT" | grep -oP 'version \K[0-9]+')" >> "$GITHUB_OUTPUT"
+
+      - name: Evaluate (gate)
+        run: >
+          dotnet run --project tools/Kestrelmoor.AgentEval -c Release --
+          --agent-version ${{ steps.agent.outputs.version }}
+          --skip-tags "${{ vars.EVAL_SKIP_TAGS }}"
+          --min-pass-rate 0.9
+          --report eval-report.md
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agent-eval-report
+          path: eval-report.md

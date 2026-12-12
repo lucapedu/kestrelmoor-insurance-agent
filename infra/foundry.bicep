@@ -14,14 +14,17 @@ param developerPrincipalId string
 @description('Object IDs of the agent identities (Entra Agent ID) that Foundry creates on the first agent deploy: the project-level one and one per agent. Agents call tools as these identities, not as the project managed identity. Comma-separated. Leave empty on the very first deploy.')
 param agentIdentityPrincipalIds string = ''
 
-// Standard = processed in the deployment's region (UK South), the stricter residency option.
-// gpt-5.4-mini needs a quota raise on this subscription; swap these params when it is granted.
+@description('Object ID of the GitHub Actions service principal (gh-kestrelmoor-deploy). It runs the agent eval gate (F4), so it needs Foundry User on the account. Empty = skip.')
+param pipelinePrincipalId string = ''
+
 @description('Base URL of the GetQuote API (the Function App), e.g. https://<app>.azurewebsites.net/api. Empty = no quotes connection.')
 param quotesApiBaseUrl string = ''
 
 @description('Application ID URI of the "Kestrelmoor Quotes API" app registration, e.g. api://<client-id>. Token audience for the GetQuote tool.')
 param quotesApiAudience string = ''
 
+// Standard = processed in the deployment's region (UK South), the stricter residency option.
+// gpt-5.4-mini needs a quota raise on this subscription; swap these params when it is granted.
 param chatModelName string = 'gpt-4.1-mini'
 param chatModelVersion string = '2025-04-14'
 param chatSku string = 'Standard'
@@ -236,6 +239,17 @@ resource devFoundryUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.azureAIUser)
     principalId: developerPrincipalId
     principalType: 'User'
+  }
+}
+
+// F4 eval gate: the pipeline deploys an agent version and calls the agent and the judge model.
+resource pipelineFoundryUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(pipelinePrincipalId)) {
+  name: guid(foundry.id, pipelinePrincipalId, roles.azureAIUser)
+  scope: foundry
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.azureAIUser)
+    principalId: pipelinePrincipalId
+    principalType: 'ServicePrincipal'
   }
 }
 

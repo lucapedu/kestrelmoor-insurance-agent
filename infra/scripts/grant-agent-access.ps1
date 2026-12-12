@@ -25,7 +25,13 @@ param(
     [Parameter(Mandatory)] [string] $ProjectName,
     [Parameter(Mandatory)] [string] $AgentName,
     [Parameter(Mandatory)] [string] $QuotesApiAppId,
-    [Parameter(Mandatory)] [string] $QuotesApiBaseUrl
+    [Parameter(Mandatory)] [string] $QuotesApiBaseUrl,
+    # Token audience for the GetQuote connection. Easy Auth accepts both forms. Managed identity
+    # tokens are cached per audience for up to 24 h, so switching form forces a fresh token
+    # (for example right after a new app role assignment).
+    [string] $QuotesApiAudience = "api://$QuotesApiAppId",
+    # GitHub Actions identity: gets Foundry User so the eval gate (F4) can run the agent.
+    [string] $PipelineSpName = "gh-kestrelmoor-deploy"
 )
 $ErrorActionPreference = "Stop"
 $tmp = [System.IO.Path]::GetTempPath()
@@ -68,7 +74,8 @@ foreach ($p in @($projectMi)) {
 
 # --- 3. Search roles for the agent identities (Bicep) ---------------------------------------
 $devId = az ad signed-in-user show --query id --output tsv
+$pipelineId = az ad sp list --display-name $PipelineSpName --query "[0].id" --output tsv
 az deployment group create --resource-group $ResourceGroup --name foundry --template-file "infra/foundry.bicep" `
     --parameters developerPrincipalId=$devId "agentIdentityPrincipalIds=$($agentIds -join ',')" `
-    quotesApiBaseUrl=$QuotesApiBaseUrl "quotesApiAudience=api://$QuotesApiAppId" `
+    quotesApiBaseUrl=$QuotesApiBaseUrl "quotesApiAudience=$QuotesApiAudience" "pipelinePrincipalId=$pipelineId" `
     --query properties.provisioningState --output tsv

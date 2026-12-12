@@ -11,11 +11,11 @@
     }
   ],
   "paths": {
-    "/quote": {
+    "/agent/quote": {
       "post": {
         "operationId": "GetQuote",
         "summary": "Get an insurance quote",
-        "description": "Use this when the user asks for a price or quote. Needs the product, the customer's age and a UK postcode.",
+        "description": "Use this when the user asks for a price or quote. Needs the product, the customer's age and a UK postcode. If the answer has quoted=false, no quote was given: explain the errors to the customer in plain words and ask for corrected details. Never invent a price.",
         "requestBody": {
           "required": true,
           "content": {
@@ -28,29 +28,11 @@
         },
         "responses": {
           "200": {
-            "description": "The quote",
+            "description": "Either a quote, or quoted=false with the reasons (for example age outside the product's range, or an invalid UK postcode).",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/QuoteResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation errors",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "errors": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  }
                 }
               }
             }
@@ -123,6 +105,17 @@
             "items": {
               "type": "string"
             }
+          },
+          "quoted": {
+            "type": "boolean",
+            "description": "false when no quote was given; see errors."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Why no quote was given (only when quoted is false)."
           }
         }
       }

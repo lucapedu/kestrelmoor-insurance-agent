@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Same opt-in as the agent: agent tool types and the Responses API are marked evaluation-only.
+         MEAI001: some Microsoft.Extensions.AI.Evaluation APIs are marked experimental. -->
+    <NoWarn>$(NoWarn);OPENAI001;AAIP002;MEAI001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Azure.AI.Projects" Version="3.0.0" />
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
+    <PackageReference Include="Microsoft.Extensions.AI.Evaluation.Quality" Version="11.1.0" />
+    <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="11.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Kestrelmoor.FoundryAgent\Kestrelmoor.FoundryAgent.csproj" />
+    <ProjectReference Include="..\Kestrelmoor.PolicyIndexer\Kestrelmoor.PolicyIndexer.csproj" />
+  </ItemGroup>
+
+</Project>
