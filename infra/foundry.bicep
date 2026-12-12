@@ -17,6 +17,9 @@ param agentIdentityPrincipalIds string = ''
 @description('Object ID of the GitHub Actions service principal (gh-kestrelmoor-deploy). It runs the agent eval gate (F4), so it needs Foundry User on the account. Empty = skip.')
 param pipelinePrincipalId string = ''
 
+@description('Name of the Application Insights resource (in this resource group) that receives agent traces. Empty = no tracing connection.')
+param appInsightsName string = ''
+
 @description('Base URL of the GetQuote API (the Function App), e.g. https://<app>.azurewebsites.net/api. Empty = no quotes connection.')
 param quotesApiBaseUrl string = ''
 
@@ -186,6 +189,44 @@ resource quotesConnection 'Microsoft.CognitiveServices/accounts/projects/connect
   dependsOn: [ searchConnection ]
 }
 
+// ---- Tracing (F5) --------------------------------------------------------
+// Agent runs (model calls, tool calls, timings) go to the same Application Insights as the
+// GetQuote Function, so one place shows both sides. Same shape as the portal creates; the
+// project identity writes the telemetry, so no instrumentation key is used for auth.
+resource appInsights 'Microsoft.Insights/components@2020-02-02' existing = if (!empty(appInsightsName)) {
+  name: empty(appInsightsName) ? 'none' : appInsightsName
+}
+
+resource tracingConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-06-01' = if (!empty(appInsightsName)) {
+  parent: project
+  name: 'kestrelmoor-tracing'
+  properties: {
+    category: 'AppInsights'
+    // Valid service value (what the portal creates), not yet in the Bicep type definitions.
+    #disable-next-line BCP036
+    authType: 'ProjectManagedIdentity'
+    target: appInsights.id
+    isSharedToAll: false
+    metadata: {
+      ApiType: 'Azure'
+      ResourceId: appInsights.id
+      ApplicationInsightsConnectionString: appInsights!.properties.ConnectionString
+    }
+  }
+  dependsOn: [ quotesConnection ]
+}
+
+// The project identity publishes the traces (Entra auth to Application Insights).
+resource projectPublishesTraces 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(appInsightsName)) {
+  name: guid(appInsights.id, project.id, roles.monitoringMetricsPublisher)
+  scope: appInsights
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.monitoringMetricsPublisher)
+    principalId: project.identity.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
 // ---- Role assignments (least privilege) ----------------------------------
 
 var roles = {
@@ -195,6 +236,7 @@ var roles = {
   searchServiceContributor: '7ca78c08-252a-4471-8644-bb5ff32d4ba0'
   cognitiveServicesOpenAIUser: '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd'
   azureAIUser: '53ca6127-db72-4b80-b1b0-d745d6d5456d'
+  monitoringMetricsPublisher: '3913510d-42f4-4e42-8a64-420c390055eb'
 }
 
 // The project (agent runtime) can read the index, nothing more.

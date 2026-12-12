@@ -31,7 +31,9 @@ param(
     # (for example right after a new app role assignment).
     [string] $QuotesApiAudience = "api://$QuotesApiAppId",
     # GitHub Actions identity: gets Foundry User so the eval gate (F4) can run the agent.
-    [string] $PipelineSpName = "gh-kestrelmoor-deploy"
+    [string] $PipelineSpName = "gh-kestrelmoor-deploy",
+    # Application Insights for agent traces (F5). Empty = the one in the resource group.
+    [string] $AppInsightsName = ""
 )
 $ErrorActionPreference = "Stop"
 $tmp = [System.IO.Path]::GetTempPath()
@@ -74,8 +76,11 @@ foreach ($p in @($projectMi)) {
 
 # --- 3. Search roles for the agent identities (Bicep) ---------------------------------------
 $devId = az ad signed-in-user show --query id --output tsv
+if (-not $AppInsightsName) {
+    $AppInsightsName = az resource list --resource-group $ResourceGroup --resource-type Microsoft.Insights/components --query "[0].name" --output tsv
+}
 $pipelineId = az ad sp list --display-name $PipelineSpName --query "[0].id" --output tsv
 az deployment group create --resource-group $ResourceGroup --name foundry --template-file "infra/foundry.bicep" `
     --parameters developerPrincipalId=$devId "agentIdentityPrincipalIds=$($agentIds -join ',')" `
-    quotesApiBaseUrl=$QuotesApiBaseUrl "quotesApiAudience=$QuotesApiAudience" "pipelinePrincipalId=$pipelineId" `
+    quotesApiBaseUrl=$QuotesApiBaseUrl "quotesApiAudience=$QuotesApiAudience" "pipelinePrincipalId=$pipelineId" "appInsightsName=$AppInsightsName" `
     --query properties.provisioningState --output tsv
