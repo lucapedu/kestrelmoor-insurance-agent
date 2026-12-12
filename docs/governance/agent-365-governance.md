@@ -116,3 +116,39 @@ Foundry creates its own blueprint and identity for each agent, and registers the
 
 `a365.generated.config.json` (CLI output that can hold a client secret) is in `.gitignore`.
 
+
+## Protect: Defender sees both agents (12 Dec 2026)
+
+Microsoft Defender → Advanced hunting has an `AgentsInfo` table that lists the tenant's agents, whatever platform built them. Both Kestrelmoor agents appear there, with no extra set-up:
+
+```kusto
+AgentsInfo
+| where Platform in ("Microsoft Foundry", "Copilot Studio")
+| summarize arg_max(Timestamp, *) by AgentId
+| project Timestamp, Name, Platform, AgentId
+```
+
+| Agent | Platform |
+|---|---|
+| Kestrelmoor Insurance Agent (Copilot Studio) | Copilot Studio |
+| kestrelmoor-insurance-twin (Foundry twin) | Microsoft Foundry |
+
+So a security team can hunt across low-code and pro-code agents with one query. The Foundry agent also registered itself in the Microsoft 365 admin center's Agents registry (Platform: Microsoft Foundry), next to the Copilot Studio agent.
+
+## Data: Power Platform data policy (DLP)
+
+Policy **Kestrelmoor agent data policy**, scoped to the agent's environment only:
+
+| Group | Connectors | Why |
+|---|---|---|
+| Business | SharePoint, OneDrive for Business, Microsoft Teams | What the agent uses: policy documents and the Teams / Microsoft 365 channel |
+| Blocked | HTTP; Chat without Microsoft Entra ID authentication in Copilot Studio; Direct Line channels in Copilot Studio | No raw HTTP calls, no anonymous chat, no channels outside Microsoft 365 |
+| Custom connectors | The GetQuote Function host (`https://kmquotes-…azurewebsites.net/*`) = Business; everything else (`*`) = Blocked | Only our own API can be called; any other custom connector is blocked by default |
+
+Verified after the policy took effect: a home quote in Teams still works (£336.00 for age 40 in SW1A 1AA, the same price the Foundry twin gets from the same API).
+
+## Data: audit log
+
+Unified audit logging was **off by default** in this new tenant, and turning it on failed at first because the tenant was still "dehydrated": the Exchange Online organisation set-up hadn't completed. After "Complete organizational setup" in Purview, `Set-AdminAuditLogConfig -UnifiedAuditLogIngestionEnabled $true` was accepted. Ingestion takes time to switch on, so the search for the agent's `CopilotInteraction` records is **pending** and not yet verified.
+
+Lesson: in a new tenant, turn on auditing on day one, before you need the evidence.

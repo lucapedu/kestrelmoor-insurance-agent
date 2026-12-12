@@ -432,3 +432,6 @@ agent/solution/**/obj/
 # Agent 365 CLI output: can hold the blueprint client secret. Never commit.
 a365.generated.config.json
 a365.config.json
+
+# Local eval reports (CI keeps them as run artifacts)
+eval/foundry/results/
