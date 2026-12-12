@@ -11,6 +11,33 @@ public static class ResponsePrinter
 
     public static void Print(ResponseResult response)
     {
+        PrintToolCalls(response);
+        var sources = new List<string>();
+        Console.WriteLine();
+        Console.WriteLine(AnswerText(response, sources));
+        PrintSources(sources);
+    }
+
+    /// <summary>
+    /// F7: one answer built from several agents' responses, one section per agent, with a single
+    /// numbered source list across all sections (same source = same number).
+    /// </summary>
+    public static void PrintMerged(params (string Heading, ResponseResult Response)[] sections)
+    {
+        foreach (var (_, response) in sections) PrintToolCalls(response);
+        var sources = new List<string>();
+        foreach (var (heading, response) in sections)
+        {
+            Console.ForegroundColor = ConsoleColor.Yellow;
+            Console.WriteLine($"\n{heading}");
+            Console.ResetColor();
+            Console.WriteLine(AnswerText(response, sources));
+        }
+        PrintSources(sources);
+    }
+
+    private static void PrintToolCalls(ResponseResult response)
+    {
         foreach (var item in response.OutputItems)
         {
             switch (item)
@@ -30,21 +57,20 @@ public static class ResponsePrinter
             }
         }
         Console.ResetColor();
+    }
 
-        var sources = new List<string>();
-        foreach (var content in response.OutputItems.OfType<MessageResponseItem>().SelectMany(m => m.Content))
-        {
-            Console.WriteLine();
-            Console.WriteLine(ReplaceCitationMarkers(content, sources));
-        }
+    private static string AnswerText(ResponseResult response, List<string> sources) =>
+        string.Join("\n\n", response.OutputItems.OfType<MessageResponseItem>()
+            .SelectMany(m => m.Content)
+            .Select(content => ReplaceCitationMarkers(content, sources)));
 
-        if (sources.Count > 0)
-        {
-            Console.ForegroundColor = ConsoleColor.Cyan;
-            Console.WriteLine("\nSources:");
-            for (var i = 0; i < sources.Count; i++) Console.WriteLine($"  [{i + 1}] {sources[i]}");
-            Console.ResetColor();
-        }
+    private static void PrintSources(List<string> sources)
+    {
+        if (sources.Count == 0) return;
+        Console.ForegroundColor = ConsoleColor.Cyan;
+        Console.WriteLine("\nSources:");
+        for (var i = 0; i < sources.Count; i++) Console.WriteLine($"  [{i + 1}] {sources[i]}");
+        Console.ResetColor();
     }
 
     /// <summary>

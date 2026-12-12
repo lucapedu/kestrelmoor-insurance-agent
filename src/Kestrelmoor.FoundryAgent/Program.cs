@@ -3,6 +3,8 @@
 //   dotnet run --project src/Kestrelmoor.FoundryAgent -- deploy          create a new agent version
 //   dotnet run --project src/Kestrelmoor.FoundryAgent -- ask "question"  one question, prints tools + sources
 //   dotnet run --project src/Kestrelmoor.FoundryAgent -- chat            multi-turn conversation
+//   dotnet run --project src/Kestrelmoor.FoundryAgent -- deploy-multi    F7: create the triage and quoting agents
+//   dotnet run --project src/Kestrelmoor.FoundryAgent -- multi "question"  F7: triage routes to a specialist agent
 //
 // Sign in first with `az login` (lab tenant). No keys: everything uses Entra ID.
 
@@ -35,6 +37,16 @@ try
             ResponsePrinter.Print(answer);
             return 0;
 
+        case "deploy-multi":
+            var (triage, quoter) = await MultiAgent.DeployAsync(project, settings);
+            Console.WriteLine($"Agent '{triage.Name}' version {triage.Version} created.");
+            Console.WriteLine($"Agent '{quoter.Name}' version {quoter.Version} created.");
+            return 0;
+
+        case "multi" when args.Length > 1:
+            await MultiAgent.RunAsync(project, settings, string.Join(' ', args.Skip(1)));
+            return 0;
+
         case "chat":
             var chat = project.ProjectOpenAIClient.GetProjectResponsesClientForAgent(new AgentReference(settings.AgentName));
             string? previousId = null;
@@ -54,7 +66,7 @@ try
             }
 
         default:
-            Console.Error.WriteLine("Usage: deploy | ask \"question\" | chat");
+            Console.Error.WriteLine("Usage: deploy | ask \"question\" | chat | deploy-multi | multi \"question\"");
             return 1;
     }
 }

@@ -19,6 +19,7 @@
   <ItemGroup>
     <None Include="..\..\agent\foundry\instructions.md" Link="agent\instructions.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\agent\foundry\getquote.openapi.json" Link="agent\getquote.openapi.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\agent\foundry\multi\*.md" Link="agent\multi\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

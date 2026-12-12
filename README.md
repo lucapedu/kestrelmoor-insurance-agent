@@ -92,6 +92,50 @@ dotnet run --project tools\Kestrelmoor.AgentEval                    # the 20-que
 
 Set-up order in a new environment: deploy `infra/foundry.bicep`, run `tools/Kestrelmoor.PolicyIndexer`, deploy the agent once (Foundry then creates the agent identities), then run `infra/scripts/grant-agent-access.ps1` as an admin to grant the identities their roles.
 
+### Multi-agent: triage and specialists
+
+A triage agent decides who answers; specialist agents do the work. The routing lives in C# (`MultiAgent.RunAsync` and `MultiAgent.ParseRoute` in [`src/Kestrelmoor.FoundryAgent/MultiAgent.cs`](src/Kestrelmoor.FoundryAgent/MultiAgent.cs)), so it is deterministic, testable and visible in the console. Every step is still a normal Foundry agent call, traced in Application Insights.
+
+```mermaid
+flowchart TD
+    user([Customer message])
+    triage["kestrelmoor-triage<br/>no tools, temperature 0<br/>replies POLICY, QUOTE, BOTH or OTHER"]
+    route{"MultiAgent.RunAsync<br/>C# routing"}
+    split["BOTH: split the message<br/>cover part + quote part<br/>run in parallel"]
+    decline["OTHER: fixed decline<br/>no agent called"]
+    twin["kestrelmoor-insurance-twin<br/>policy specialist, evaluated 20/20<br/>tool: Azure AI Search"]
+    quoter["kestrelmoor-quoter<br/>quoting specialist<br/>tool: GetQuote only"]
+    search[("Azure AI Search<br/>kestrelmoor-policies")]
+    conn["Connection: kestrelmoor-quotes<br/>project managed identity"]
+    func["GetQuote Function<br/>Easy Auth + caller check"]
+    merge["One answer: Your cover, Your quote,<br/>one numbered source list"]
+
+    user --> triage --> route
+    route -- POLICY --> twin
+    route -- QUOTE --> quoter
+    route -- BOTH --> split
+    route -- OTHER --> decline
+    split -- cover part --> twin
+    split -- quote part --> quoter
+    twin --> search
+    quoter --> conn --> func
+    twin --> merge
+    quoter --> merge
+```
+
+| Agent | Role | Tools | Identity used for tools |
+|---|---|---|---|
+| `kestrelmoor-triage` | Picks the route; never answers | None | None needed |
+| `kestrelmoor-insurance-twin` | Policy answers with citations | Azure AI Search | Agent identity with search roles (already granted) |
+| `kestrelmoor-quoter` | Prices new policies | GetQuote (OpenAPI) | Project managed identity, through the `kestrelmoor-quotes` connection |
+
+Why code orchestration: in new Foundry, "connected agents" are classic-only and the SDK's workflow agent type is marked deprecated, so a small C# router is the supported, reviewable option. The policy specialist is the twin that already passes the eval gate, so no proven agent was rebuilt and no new role grants were needed.
+
+```powershell
+dotnet run --project src\Kestrelmoor.FoundryAgent -- deploy-multi   # triage + quoter agents from agent/foundry/multi/
+dotnet run --project src\Kestrelmoor.FoundryAgent -- multi "What does home insurance cover for a burst pipe, and quote me home cover, age 40, postcode LS1 4AP"
+```
+
 ## Repository layout
 
 | Folder | Contents |
