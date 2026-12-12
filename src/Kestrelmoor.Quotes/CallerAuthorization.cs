@@ -61,7 +61,7 @@ public static class CallerAuthorization
 
         // Claim TYPES only (no values) so nothing personal reaches the logs.
         var types = string.Join(", ", claims.Select(c => c.Typ).Distinct());
-        return AuthorizationResult.Deny($"Caller has neither app role {AppRole} nor scope {DelegatedScope}. Claim types: {types}");
+        return AuthorizationResult.Deny($"Caller has neither app role {AppRole} nor scope {DelegatedScope}. Claim types: {types}. Caller oid: {claims.FirstOrDefault(c => c.Typ.EndsWith("objectidentifier"))?.Val}, azp: {claims.FirstOrDefault(c => c.Typ == "azp")?.Val}");
     }
 
     private sealed record ClientPrincipal(string? Auth_Typ, string? Name_Typ, string? Role_Typ, List<PrincipalClaim>? Claims);
