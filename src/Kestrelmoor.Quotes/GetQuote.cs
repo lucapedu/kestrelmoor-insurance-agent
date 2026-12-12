@@ -13,6 +13,19 @@ public sealed class GetQuote(IQuoteCalculator calculator, ILogger<GetQuote> logg
     public async Task<IActionResult> Run(
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "quote")] HttpRequest req)
     {
+        // Easy Auth has already validated the token. Now check the caller's permission.
+        // Local runs (func start) have no Easy Auth, so the check is skipped only in Development.
+        if (!IsLocalDevelopment())
+        {
+            var auth = CallerAuthorization.Check(req.Headers[CallerAuthorization.HeaderName]);
+            if (!auth.IsAllowed)
+            {
+                logger.LogWarning("Quote request forbidden: {Reason}", auth.Reason);
+                return new ObjectResult(new { errors = new[] { "Caller is not allowed to request quotes." } }) { StatusCode = StatusCodes.Status403Forbidden };
+            }
+            logger.LogInformation("Caller authorised by {Reason}", auth.Reason);
+        }
+
         QuoteRequest? request;
         try
         {
@@ -39,4 +52,8 @@ public sealed class GetQuote(IQuoteCalculator calculator, ILogger<GetQuote> logg
 
         return new OkObjectResult(result.Quote);
     }
+
+    private static bool IsLocalDevelopment() =>
+        string.Equals(Environment.GetEnvironmentVariable("AZURE_FUNCTIONS_ENVIRONMENT"), "Development", StringComparison.OrdinalIgnoreCase)
+        && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WEBSITE_SITE_NAME"));
 }
