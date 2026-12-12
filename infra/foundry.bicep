@@ -69,15 +69,51 @@ resource project 'Microsoft.CognitiveServices/accounts/projects@2025-06-01' = {
   }
 }
 
+// ---- Guardrails (F5) ------------------------------------------------------
+// Our own content filter instead of the default one, so the safety settings are reviewed in code.
+// Prompt shields: "Jailbreak" catches direct attacks in the user's message (on by default);
+// "Indirect Attack" catches instructions hidden in documents and tool results (off by default),
+// which matters here because the agent reads policy documents and GetQuote output.
+var promptFilters = [for f in [ 'Hate', 'Sexual', 'Violence', 'Selfharm' ]: {
+  name: f
+  severityThreshold: 'Medium'
+  blocking: true
+  enabled: true
+  source: 'Prompt'
+}]
+var completionFilters = [for f in [ 'Hate', 'Sexual', 'Violence', 'Selfharm' ]: {
+  name: f
+  severityThreshold: 'Medium'
+  blocking: true
+  enabled: true
+  source: 'Completion'
+}]
+
+resource guardrails 'Microsoft.CognitiveServices/accounts/raiPolicies@2025-06-01' = {
+  parent: foundry
+  name: 'kestrelmoor-guardrails'
+  properties: {
+    basePolicyName: 'Microsoft.DefaultV2'
+    mode: 'Blocking'
+    contentFilters: concat(promptFilters, completionFilters, [
+      { name: 'Jailbreak', blocking: true, enabled: true, source: 'Prompt' }
+      { name: 'Indirect Attack', blocking: true, enabled: true, source: 'Prompt' }
+      { name: 'Protected Material Text', blocking: true, enabled: true, source: 'Completion' }
+      { name: 'Protected Material Code', blocking: false, enabled: true, source: 'Completion' }
+    ])
+  }
+  // The account accepts one write at a time: wait for the project first.
+  dependsOn: [ project ]
+}
+
 resource chatDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
   parent: foundry
   name: chatModelName
   sku: { name: chatSku, capacity: chatCapacity }
   properties: {
     model: { format: 'OpenAI', name: chatModelName, version: chatModelVersion }
+    raiPolicyName: guardrails.name
   }
-  // The account accepts one write at a time: wait for the project first.
-  dependsOn: [ project ]
 }
 
 // Deployments on one account must be created one after another.
