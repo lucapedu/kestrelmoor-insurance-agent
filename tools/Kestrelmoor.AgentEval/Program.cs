@@ -55,6 +55,8 @@ var passRate = results.Count == 0 ? 0 : (double)results.Count(r => r.Passed) / r
 var gatePassed = passRate >= minPassRate;
 var report = Report.Build(results, skipped, agentLabel, passRate, minPassRate, gatePassed);
 
+// Full path first: a bare file name such as "eval-report.md" has an empty directory name.
+reportPath = Path.GetFullPath(reportPath);
 Directory.CreateDirectory(Path.GetDirectoryName(reportPath)!);
 File.WriteAllText(reportPath, report);
 if (Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY") is { Length: > 0 } summary)

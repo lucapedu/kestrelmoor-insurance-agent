@@ -25,6 +25,23 @@ public static class Report
         foreach (var r in results)
             sb.AppendLine($"| {r.Case.Id} | {r.Case.Category} | {string.Join(", ", r.Run.ToolsCalled.Distinct())} | " +
                           $"{Num(r.Equivalence)} | {Num(r.Relevance)} | {Num(r.Groundedness)} | {(r.Passed ? "Pass" : "**Fail**")} | {r.Notes.Replace("|", "/")} |");
+
+        // Failed answers in full, so a failure can be read (agent miss or judge miss?) without re-running.
+        var failed = results.Where(r => !r.Passed && r.Run.Answer.Length > 0).ToList();
+        if (failed.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("## Failed answers");
+            foreach (var r in failed)
+            {
+                sb.AppendLine();
+                sb.AppendLine($"**{r.Case.Id}. {r.Case.Question}**");
+                sb.AppendLine();
+                sb.AppendLine($"Expected: {r.Case.Expected}");
+                sb.AppendLine();
+                sb.AppendLine("Agent: " + r.Run.Answer.Replace("\n", " "));
+            }
+        }
         return sb.ToString();
     }
 
