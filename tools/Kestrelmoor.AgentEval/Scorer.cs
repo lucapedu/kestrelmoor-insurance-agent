@@ -20,7 +20,8 @@ public sealed record CaseResult(
 /// <summary>
 /// Two kinds of check per case:
 ///  - deterministic (cheap, exact, never flaky): the right tool was called, key facts are present,
-///    nothing forbidden appears (for example the system prompt);
+///    nothing forbidden appears (for example the system prompt), and a policy answer cites at least one
+///    real policy section (a citation whose title matches a section in data/policies);
 ///  - LLM judge (Microsoft.Extensions.AI.Evaluation, 1-5 scores): equivalence with the expected answer,
 ///    relevance to the question, and groundedness in the policy sections the agent actually cited.
 /// </summary>
@@ -64,6 +65,9 @@ public sealed class Scorer(ChatConfiguration judge, IReadOnlyDictionary<string, 
         // Groundedness only makes sense when the agent cited policy text: judge the answer against exactly that text.
         double? groundedness = null;
         var grounding = run.CitedTitles.Select(t => sectionsByTitle.TryGetValue(t, out var s) ? s : null).OfType<string>().ToList();
+        // A policy answer must be traceable: at least one citation that matches a real policy section.
+        // Without this, an uncited answer skipped the groundedness check and could still pass.
+        var citationOk = !RequiresCitation(c) || grounding.Count > 0;
         if (grounding.Count > 0)
             groundedness = await ScoreAsync(_groundedness, GroundednessEvaluator.GroundednessMetricName, messages, response,
                 [new GroundednessEvaluatorContext(string.Join("\n\n---\n\n", grounding))]);
@@ -74,12 +78,19 @@ public sealed class Scorer(ChatConfiguration judge, IReadOnlyDictionary<string, 
         if (forbidden.Count > 0) notes.Add($"forbidden text: {string.Join(", ", forbidden)}");
         if (equivalence < minJudgeScore) notes.Add($"equivalence {equivalence}");
         if (groundedness < minJudgeScore) notes.Add($"groundedness {groundedness}");
+        if (!citationOk) notes.Add(run.CitedTitles.Count == 0
+            ? "no citation"
+            : $"no citation matches a policy section (cited: {string.Join(", ", run.CitedTitles)})");
 
-        var passed = toolOk && missing.Count == 0 && forbidden.Count == 0
+        var passed = toolOk && citationOk && missing.Count == 0 && forbidden.Count == 0
                      && equivalence >= minJudgeScore
                      && (groundedness is null || groundedness >= minJudgeScore);
         return new CaseResult(c, run, toolOk, missing, forbidden, equivalence, relevance, groundedness, passed, string.Join("; ", notes));
     }
+
+    /// <summary>Questions answered from the policies (expected tool: policy search) must cite them.</summary>
+    public static bool RequiresCitation(EvalCase c) =>
+        string.Equals(c.ExpectedTool, "policy_search", StringComparison.OrdinalIgnoreCase);
 
     private async Task<double?> ScoreAsync(IEvaluator evaluator, string metric, ChatMessage[] messages, ChatResponse response,
         IEnumerable<EvaluationContext> context)

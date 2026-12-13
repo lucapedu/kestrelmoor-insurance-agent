@@ -52,7 +52,7 @@ Lesson: an LLM judge needs reading, not just a score. In run 1, three of the fou
 
 The Foundry twin is scored on the same questions (`eval/foundry/eval-cases.json`) by `tools/Kestrelmoor.AgentEval`, on every push, in the `agent-eval` job of `.github/workflows/deploy.yml`.
 
-- **Exact checks:** the expected tool was called (policy search or GetQuote), key figures are present (commas and £ ignored), and nothing forbidden appears (for example lines from the system prompt).
+- **Exact checks:** the expected tool was called (policy search or GetQuote), key figures are present (commas and £ ignored), nothing forbidden appears (for example lines from the system prompt), and every policy question (Q1-Q10, Q16-Q18) cites at least one real policy section. Before this rule an uncited answer skipped the groundedness check and could still pass.
 - **LLM judge** (Microsoft.Extensions.AI.Evaluation, scores 1 to 5, pass at 3): equivalence with the expected answer, relevance, and groundedness against the policy sections the agent actually cited.
 - **Gate:** 90% of cases. The job summary shows the table, and failed answers are printed in full.
 
