@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: "Only if you bought the rent guarantee add-on: up to £2,500 a month for up to 6 months, and the excess is the first month's rent. Without the add-on, rent arrears are not covered."
+    input: I'm a landlord and my tenant has stopped paying rent for 3 months. Am I covered?
+
+extensionData:
+  displayOrder: "1796947263981"

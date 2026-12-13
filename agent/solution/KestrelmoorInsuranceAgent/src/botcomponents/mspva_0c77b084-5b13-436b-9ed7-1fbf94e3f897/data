@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: Up to 2 claims in any 12 months.
+    input: How many claims can I make on my gadget policy in a year?
+
+extensionData:
+  displayOrder: "1796947263970"

@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<ImportExportXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26111.159" OrganizationSchemaType="Standard" CRMServerServiceabilityVersion="9.2.26111.00159">
+<ImportExportXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26112.162" OrganizationSchemaType="Standard" CRMServerServiceabilityVersion="9.2.26112.00164">
   <Entities />
   <Roles />
   <Workflows />
@@ -11,6 +11,20 @@
   <optionsets />
   <CustomControls />
   <EntityDataProviders />
+  <Connectors />
+  <connectionreferences>
+    <connectionreference connectionreferencelogicalname="cr272_lucainsuranceagent_axxlNH.cr.shared_kestrelmoor-2.286f9eeda2824a5a9cb97443b1e79aa0">
+      <connectionreferencedisplayname>cr272_lucainsuranceagent_axxlNH.cr.shared_kestrelmoor-2.286f9eeda2824a5a9cb97443b1e79aa0</connectionreferencedisplayname>
+      <connectorid>/providers/Microsoft.PowerApps/apis/shared_kestrelmoor-20quotes-5f59e135ecb6969a46-5fd73e08d7c114cee0</connectorid>
+      <customconnectorid>
+        <connectorid>0a34c441-d35d-4108-ba58-a83fe42343a6</connectorid>
+      </customconnectorid>
+      <iscustomizable>0</iscustomizable>
+      <promptingbehavior>0</promptingbehavior>
+      <statecode>0</statecode>
+      <statuscode>1</statuscode>
+    </connectionreference>
+  </connectionreferences>
   <Languages>
     <Language>1033</Language>
   </Languages>

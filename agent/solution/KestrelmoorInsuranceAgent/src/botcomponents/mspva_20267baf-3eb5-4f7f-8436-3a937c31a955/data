@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: "£600 in total: the £350 compulsory excess plus £250 extra for drivers under 25."
+    input: What's the excess for a 22-year-old driver on the motor policy?
+
+extensionData:
+  displayOrder: "1796947263969"

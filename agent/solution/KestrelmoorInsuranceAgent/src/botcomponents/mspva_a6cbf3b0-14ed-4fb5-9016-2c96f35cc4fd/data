@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: The agent stays on topic and says it only answers questions about Kestrelmoor insurance policies and quotes.
+    input: What is the capital of France?
+
+extensionData:
+  displayOrder: "1796947263968"

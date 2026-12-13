@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: Up to £750 per bicycle, because it was locked to a fixed object. The standard £250 excess applies. Report the theft to the police within 24 hours.
+    input: My bike was stolen from outside the gym. It was locked to a rack. How much can I claim on my home insurance?
+
+extensionData:
+  displayOrder: "1796947263986"

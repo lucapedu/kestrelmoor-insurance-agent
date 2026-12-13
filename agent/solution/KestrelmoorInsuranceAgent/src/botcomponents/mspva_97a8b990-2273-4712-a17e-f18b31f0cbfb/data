@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: No. Unemployment and redundancy are excluded. Income protection pays only if you cannot work because of illness or injury.
+    input: I've been made redundant. Can I claim on my income protection?
+
+extensionData:
+  displayOrder: "1796947263979"

@@ -1,0 +1,15 @@
+<botcomponent schemaname="mspva_90cd3886-1a3d-4e92-972c-a13672b3efa5">
+  <category>Testing</category>
+  <componenttype>19</componenttype>
+  <description>I'm going to Spain for 5 weeks. Am I covered on my annual travel policy?</description>
+  <iscustomizable>0</iscustomizable>
+  <name>I'm going to Spain for 5 weeks. Am I covered on my annual travel policy?</name>
+  <parentbotcomponentid>
+    <schemaname>mspva_e0e15ed5-3402-4f17-ba39-76e739cd26e8</schemaname>
+  </parentbotcomponentid>
+  <parentbotid>
+    <schemaname>cr272_lucainsuranceagent_axxlNH</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

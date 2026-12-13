@@ -1,0 +1,11 @@
+<botcomponent schemaname="cr272_draft_IHhgPb.SharedDocuments_KOCf7EnBXdOC98usuCbeG">
+  <componenttype>16</componenttype>
+  <description>This knowledge source provides information found in Shared Documents SharePoint.</description>
+  <iscustomizable>0</iscustomizable>
+  <name>Shared Documents</name>
+  <parentbotid>
+    <schemaname>cr272_lucainsuranceagent_axxlNH</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

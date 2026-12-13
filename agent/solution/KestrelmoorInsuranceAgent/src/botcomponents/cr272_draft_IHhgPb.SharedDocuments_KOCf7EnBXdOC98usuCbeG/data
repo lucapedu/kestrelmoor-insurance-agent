@@ -1,0 +1,4 @@
+kind: KnowledgeSourceConfiguration
+source:
+  kind: SharePointKnowledgeSource
+  siteUrl: https://lucalabs.sharepoint.com/sites/InsurancePolicies/Shared%20Documents

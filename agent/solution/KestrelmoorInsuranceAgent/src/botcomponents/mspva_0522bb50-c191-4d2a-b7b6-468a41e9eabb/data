@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: 60% of £5,000 is £3,000 a month, which is under the £4,000 cap. Payments start after the deferred period on your schedule (4, 13 or 26 weeks) and last up to 24 months per claim.
+    input: I earn £5,000 a month gross and I'm signed off sick. How much would income protection pay, and when?
+
+extensionData:
+  displayOrder: "1796947263978"

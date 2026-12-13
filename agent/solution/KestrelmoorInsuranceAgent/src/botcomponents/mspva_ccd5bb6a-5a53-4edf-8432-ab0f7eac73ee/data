@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: No. Cover applies in the UK and in the EU for up to 90 days per trip. Driving outside the UK and EU, for example in the USA, is not covered.
+    input: Can I drive my car in the USA on my motor policy?
+
+extensionData:
+  displayOrder: "1796947263982"

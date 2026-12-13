@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: No. Windscreen claims do not affect the No Claims Discount. The windscreen excess is £100.
+    input: If I claim for a cracked windscreen, will I lose my no claims discount?
+
+extensionData:
+  displayOrder: "1796947263985"

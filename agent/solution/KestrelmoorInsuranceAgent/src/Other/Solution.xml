@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<ImportExportXml version="9.2.26111.159" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26111.159" OrganizationSchemaType="Standard" CRMServerServiceabilityVersion="9.2.26111.00159">
+<ImportExportXml version="9.2.26112.162" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26112.162" OrganizationSchemaType="Standard" CRMServerServiceabilityVersion="9.2.26112.00164">
   <SolutionManifest>
     <UniqueName>KestrelmoorInsuranceAgent</UniqueName>
     <LocalizedNames>
@@ -7,7 +7,7 @@
     </LocalizedNames>
     <Descriptions />
     <Version>1.0.0.0</Version>
-    <Managed>2</Managed>
+    <Managed>0</Managed>
     <Publisher>
       <UniqueName>Kestrelmoor</UniqueName>
       <LocalizedNames>
@@ -79,7 +79,9 @@
         </Address>
       </Addresses>
     </Publisher>
-    <RootComponents />
+    <RootComponents>
+      <RootComponent type="372" id="{0a34c441-d35d-4108-ba58-a83fe42343a6}" schemaName="new_kestrelmoor-20quotes" behavior="0" />
+    </RootComponents>
     <MissingDependencies />
   </SolutionManifest>
 </ImportExportXml>

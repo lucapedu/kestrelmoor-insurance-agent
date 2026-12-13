@@ -1,0 +1,15 @@
+<botcomponent schemaname="mspva_0c77b084-5b13-436b-9ed7-1fbf94e3f897">
+  <category>Testing</category>
+  <componenttype>19</componenttype>
+  <description>How many claims can I make on my gadget policy in a year?</description>
+  <iscustomizable>0</iscustomizable>
+  <name>How many claims can I make on my gadget policy in a year?</name>
+  <parentbotcomponentid>
+    <schemaname>mspva_e0e15ed5-3402-4f17-ba39-76e739cd26e8</schemaname>
+  </parentbotcomponentid>
+  <parentbotid>
+    <schemaname>cr272_lucainsuranceagent_axxlNH</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

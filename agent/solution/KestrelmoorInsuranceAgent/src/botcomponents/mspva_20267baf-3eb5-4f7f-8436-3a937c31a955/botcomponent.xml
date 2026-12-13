@@ -1,0 +1,15 @@
+<botcomponent schemaname="mspva_20267baf-3eb5-4f7f-8436-3a937c31a955">
+  <category>Testing</category>
+  <componenttype>19</componenttype>
+  <description>What's the excess for a 22-year-old driver on the motor policy?</description>
+  <iscustomizable>0</iscustomizable>
+  <name>What's the excess for a 22-year-old driver on the motor policy?</name>
+  <parentbotcomponentid>
+    <schemaname>mspva_e0e15ed5-3402-4f17-ba39-76e739cd26e8</schemaname>
+  </parentbotcomponentid>
+  <parentbotid>
+    <schemaname>cr272_lucainsuranceagent_axxlNH</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: "Renters: no, mobile phones are excluded at home and away. Gadget: yes, accidental damage including a cracked screen is covered, with a £75 excess for phones."
+    input: I dropped my phone in the street and cracked the screen. Does my renters insurance cover it? What about my gadget policy?
+
+extensionData:
+  displayOrder: "1796947263980"

@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: No. Each trip can last up to 31 days, and trips longer than 31 days are not covered at all, not even for the first 31 days.
+    input: I'm going to Spain for 5 weeks. Am I covered on my annual travel policy?
+
+extensionData:
+  displayOrder: "1796947263984"

@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: An annual premium of £1,048.32 (£87.36 a month). The excess is £600, including an extra £250 for drivers under 25. A young driver loading applies, and the price includes Insurance Premium Tax at 12%.
+    input: Quote me for motor insurance. I'm 22 and live at CB1 2AB.
+
+extensionData:
+  displayOrder: "1796947263975"

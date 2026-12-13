@@ -1,0 +1,15 @@
+<botcomponent schemaname="mspva_0cad98a9-a172-407a-b64e-110c5c6f2f85">
+  <category>Testing</category>
+  <componenttype>19</componenttype>
+  <description>I'd like a travel insurance quote. I'm 70, postcode CB1 2AB.</description>
+  <iscustomizable>0</iscustomizable>
+  <name>I'd like a travel insurance quote. I'm 70, postcode CB1 2AB.</name>
+  <parentbotcomponentid>
+    <schemaname>mspva_e0e15ed5-3402-4f17-ba39-76e739cd26e8</schemaname>
+  </parentbotcomponentid>
+  <parentbotid>
+    <schemaname>cr272_lucainsuranceagent_axxlNH</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

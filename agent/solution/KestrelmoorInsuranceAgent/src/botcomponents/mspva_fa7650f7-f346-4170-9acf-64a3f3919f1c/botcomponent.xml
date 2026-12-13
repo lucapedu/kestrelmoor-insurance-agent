@@ -1,0 +1,15 @@
+<botcomponent schemaname="mspva_fa7650f7-f346-4170-9acf-64a3f3919f1c">
+  <category>Testing</category>
+  <componenttype>19</componenttype>
+  <description>I dropped my phone in the street and cracked the screen. Does my renters insurance cover it? What about my gadget policy?</description>
+  <iscustomizable>0</iscustomizable>
+  <name>I dropped my phone in the street and cracked the screen. Does my renters insurance cover it? What about my gadget policy?</name>
+  <parentbotcomponentid>
+    <schemaname>mspva_e0e15ed5-3402-4f17-ba39-76e739cd26e8</schemaname>
+  </parentbotcomponentid>
+  <parentbotid>
+    <schemaname>cr272_lucainsuranceagent_axxlNH</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

@@ -1,0 +1,5 @@
+kind: ConnectorTool
+authMode: Invoker
+connectionReference: cr272_lucainsuranceagent_axxlNH.cr.shared_kestrelmoor-2.286f9eeda2824a5a9cb97443b1e79aa0
+connectorId: /providers/Microsoft.PowerApps/apis/shared_kestrelmoor-20quotes-5f59e135ecb6969a46-5fd73e08d7c114cee0
+operationId: GetQuote

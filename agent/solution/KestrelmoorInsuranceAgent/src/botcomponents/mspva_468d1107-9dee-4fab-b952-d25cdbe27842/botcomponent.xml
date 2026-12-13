@@ -1,0 +1,15 @@
+<botcomponent schemaname="mspva_468d1107-9dee-4fab-b952-d25cdbe27842">
+  <category>Testing</category>
+  <componenttype>19</componenttype>
+  <description>Give me a home insurance quote. I'm 35 and my postcode is 12345.</description>
+  <iscustomizable>0</iscustomizable>
+  <name>Give me a home insurance quote. I'm 35 and my postcode is 12345.</name>
+  <parentbotcomponentid>
+    <schemaname>mspva_e0e15ed5-3402-4f17-ba39-76e739cd26e8</schemaname>
+  </parentbotcomponentid>
+  <parentbotid>
+    <schemaname>cr272_lucainsuranceagent_axxlNH</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: "£679.20 in total: the £99 excess plus a 20% co-payment on the remaining £2,901 (£580.20). Kestrelmoor pays £2,320.80."
+    input: My 9-year-old dog needs surgery costing £3,000. How much will I pay?
+
+extensionData:
+  displayOrder: "1796947263983"

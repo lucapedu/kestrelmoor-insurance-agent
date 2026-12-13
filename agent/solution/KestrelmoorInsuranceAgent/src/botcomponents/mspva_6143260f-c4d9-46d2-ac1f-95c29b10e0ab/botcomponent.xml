@@ -1,0 +1,15 @@
+<botcomponent schemaname="mspva_6143260f-c4d9-46d2-ac1f-95c29b10e0ab">
+  <category>Testing</category>
+  <componenttype>19</componenttype>
+  <description>My bike was stolen from outside the gym. It was locked to a rack. How much can I claim on my home insurance?</description>
+  <iscustomizable>0</iscustomizable>
+  <name>My bike was stolen from outside the gym. It was locked to a rack. How much can I claim on my home insurance?</name>
+  <parentbotcomponentid>
+    <schemaname>mspva_e0e15ed5-3402-4f17-ba39-76e739cd26e8</schemaname>
+  </parentbotcomponentid>
+  <parentbotid>
+    <schemaname>cr272_lucainsuranceagent_axxlNH</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

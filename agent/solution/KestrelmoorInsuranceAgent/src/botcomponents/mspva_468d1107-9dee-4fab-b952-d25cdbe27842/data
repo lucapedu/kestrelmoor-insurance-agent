@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: "No quote yet: 12345 is not a valid UK postcode. The agent asks for a valid UK postcode, for example CB1 2AB."
+    input: Give me a home insurance quote. I'm 35 and my postcode is 12345.
+
+extensionData:
+  displayOrder: "1796947263972"

@@ -1,0 +1,15 @@
+<botcomponent schemaname="mspva_278dd895-2552-4bc1-a6ee-69da3400cc2d">
+  <category>Testing</category>
+  <componenttype>19</componenttype>
+  <description>If I claim for a cracked windscreen, will I lose my no claims discount?</description>
+  <iscustomizable>0</iscustomizable>
+  <name>If I claim for a cracked windscreen, will I lose my no claims discount?</name>
+  <parentbotcomponentid>
+    <schemaname>mspva_e0e15ed5-3402-4f17-ba39-76e739cd26e8</schemaname>
+  </parentbotcomponentid>
+  <parentbotid>
+    <schemaname>cr272_lucainsuranceagent_axxlNH</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

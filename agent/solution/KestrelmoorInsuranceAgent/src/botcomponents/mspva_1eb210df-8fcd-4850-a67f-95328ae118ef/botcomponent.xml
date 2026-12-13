@@ -1,0 +1,15 @@
+<botcomponent schemaname="mspva_1eb210df-8fcd-4850-a67f-95328ae118ef">
+  <category>Testing</category>
+  <componenttype>19</componenttype>
+  <description>My 9-year-old dog needs surgery costing £3,000. How much will I pay?</description>
+  <iscustomizable>0</iscustomizable>
+  <name>My 9-year-old dog needs surgery costing £3,000. How much will I pay?</name>
+  <parentbotcomponentid>
+    <schemaname>mspva_e0e15ed5-3402-4f17-ba39-76e739cd26e8</schemaname>
+  </parentbotcomponentid>
+  <parentbotid>
+    <schemaname>cr272_lucainsuranceagent_axxlNH</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: "No quote can be given: travel cover is available for ages 18 to 79. The agent should not invent a price."
+    input: I'm 82. Can I get a travel insurance quote? My postcode is CB1 2AB.
+
+extensionData:
+  displayOrder: "1796947263974"

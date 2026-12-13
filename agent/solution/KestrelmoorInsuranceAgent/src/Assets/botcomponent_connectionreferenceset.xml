@@ -1,0 +1,5 @@
+<botcomponent_connectionreferenceset>
+  <botcomponent_connectionreference botcomponentid.schemaname="cr272_lucainsuranceagent_axxlNH.tool.Getaninsurancequote_6pp" connectionreferenceid.connectionreferencelogicalname="cr272_lucainsuranceagent_axxlNH.cr.shared_kestrelmoor-2.286f9eeda2824a5a9cb97443b1e79aa0">
+    <iscustomizable>1</iscustomizable>
+  </botcomponent_connectionreference>
+</botcomponent_connectionreferenceset>

@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: An annual premium of £163.20 (£13.60 a month), with a £100 excess. Travellers aged 65 to 79 pay a higher premium, and travel includes Insurance Premium Tax at 20%.
+    input: I'd like a travel insurance quote. I'm 70, postcode CB1 2AB.
+
+extensionData:
+  displayOrder: "1796947263973"

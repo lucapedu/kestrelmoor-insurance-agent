@@ -1,0 +1,12 @@
+<botcomponent schemaname="mspva_e0e15ed5-3402-4f17-ba39-76e739cd26e8">
+  <category>Testing</category>
+  <componenttype>19</componenttype>
+  <description>Kestrelmoor 20-question eval</description>
+  <iscustomizable>0</iscustomizable>
+  <name>Kestrelmoor 20-question eval</name>
+  <parentbotid>
+    <schemaname>cr272_lucainsuranceagent_axxlNH</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

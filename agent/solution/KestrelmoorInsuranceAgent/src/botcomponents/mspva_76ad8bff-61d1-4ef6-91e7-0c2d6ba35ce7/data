@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: Within 90 days of the treatment.
+    input: How long do I have to send a pet insurance claim?
+
+extensionData:
+  displayOrder: "1796947263971"

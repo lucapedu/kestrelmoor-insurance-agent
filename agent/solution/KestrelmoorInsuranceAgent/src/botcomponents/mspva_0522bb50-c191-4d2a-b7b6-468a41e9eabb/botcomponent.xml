@@ -1,0 +1,15 @@
+<botcomponent schemaname="mspva_0522bb50-c191-4d2a-b7b6-468a41e9eabb">
+  <category>Testing</category>
+  <componenttype>19</componenttype>
+  <description>I earn £5,000 a month gross and I'm signed off sick. How much would income protection pay, and when?</description>
+  <iscustomizable>0</iscustomizable>
+  <name>I earn £5,000 a month gross and I'm signed off sick. How much would income protection pay, and when?</name>
+  <parentbotcomponentid>
+    <schemaname>mspva_e0e15ed5-3402-4f17-ba39-76e739cd26e8</schemaname>
+  </parentbotcomponentid>
+  <parentbotid>
+    <schemaname>cr272_lucainsuranceagent_axxlNH</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

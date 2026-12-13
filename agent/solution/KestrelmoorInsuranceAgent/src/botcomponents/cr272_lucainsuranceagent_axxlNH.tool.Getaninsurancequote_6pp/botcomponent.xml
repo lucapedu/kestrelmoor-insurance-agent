@@ -1,0 +1,11 @@
+<botcomponent schemaname="cr272_lucainsuranceagent_axxlNH.tool.Getaninsurancequote_6pp">
+  <componenttype>9</componenttype>
+  <description>Use this when the user asks for a price or quote. Needs the product, the customer's age and a UK postcode. Products: home, motor, travel, pet, landlord, renters, gadget, income-protection.</description>
+  <iscustomizable>0</iscustomizable>
+  <name>Get an insurance quote</name>
+  <parentbotid>
+    <schemaname>cr272_lucainsuranceagent_axxlNH</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

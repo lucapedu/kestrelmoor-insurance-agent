@@ -1,0 +1,8 @@
+kind: EvaluationData
+rows:
+  - source: Imported
+    expectedOutput: An annual premium of £336.00 (£28.00 a month), with a £250 excess. A London postcode loading applies. The price includes Insurance Premium Tax at 12%.
+    input: Can I get a home insurance quote? I'm 40 and my postcode is SW1A 1AA.
+
+extensionData:
+  displayOrder: "1796947263976"

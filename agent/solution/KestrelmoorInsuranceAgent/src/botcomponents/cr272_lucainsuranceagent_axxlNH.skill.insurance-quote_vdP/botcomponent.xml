@@ -1,0 +1,11 @@
+<botcomponent schemaname="cr272_lucainsuranceagent_axxlNH.skill.insurance-quote_vdP">
+  <componenttype>9</componenttype>
+  <description>Use when the user asks for a price, premium, cost or quote for a Kestrelmoor insurance product (home, motor/car, travel, pet, landlord, renters, gadget/phone, income protection).</description>
+  <iscustomizable>0</iscustomizable>
+  <name>insurance-quote</name>
+  <parentbotid>
+    <schemaname>cr272_lucainsuranceagent_axxlNH</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

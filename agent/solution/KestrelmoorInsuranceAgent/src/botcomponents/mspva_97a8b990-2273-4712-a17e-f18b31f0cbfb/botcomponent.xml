@@ -1,0 +1,15 @@
+<botcomponent schemaname="mspva_97a8b990-2273-4712-a17e-f18b31f0cbfb">
+  <category>Testing</category>
+  <componenttype>19</componenttype>
+  <description>I've been made redundant. Can I claim on my income protection?</description>
+  <iscustomizable>0</iscustomizable>
+  <name>I've been made redundant. Can I claim on my income protection?</name>
+  <parentbotcomponentid>
+    <schemaname>mspva_e0e15ed5-3402-4f17-ba39-76e739cd26e8</schemaname>
+  </parentbotcomponentid>
+  <parentbotid>
+    <schemaname>cr272_lucainsuranceagent_axxlNH</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>
