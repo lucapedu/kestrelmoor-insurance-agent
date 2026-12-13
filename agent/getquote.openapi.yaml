@@ -70,7 +70,7 @@ definitions:
       product: { type: string }
       annualPremium: { type: number }
       monthlyPremium: { type: number }
-      excess: { type: number }
+      excess: { type: number, description: "Excess per claim in GBP. For Gadget this is the mobile phone excess; the notes give the excess for other gadgets." }
       currency: { type: string }
       validUntil: { type: string, format: date }
       notes:

@@ -26,6 +26,24 @@ public class QuoteCalculatorTests
     }
 
     [Fact]
+    public void Gadget_quote_states_both_excesses_from_the_policy()
+    {
+        // Policy: £75 for mobile phones, £50 for all other gadgets. One number can't hold both.
+        var result = Calculator.Calculate(new QuoteRequest("gadget", 30, "CB1 2AB"));
+
+        Assert.True(result.IsValid);
+        Assert.Equal(75m, result.Quote!.Excess);
+        Assert.Contains(result.Quote.Notes, n => n.Contains("£75 for mobile phones") && n.Contains("£50 for all other gadgets"));
+    }
+
+    [Fact]
+    public void Only_gadget_quotes_carry_the_two_excess_note()
+    {
+        var result = Calculator.Calculate(new QuoteRequest("home", 40, "CB1 2AB"));
+        Assert.DoesNotContain(result.Quote!.Notes, n => n.Contains("mobile phones"));
+    }
+
+    [Fact]
     public void Travel_uses_the_higher_IPT_rate()
     {
         var result = Calculator.Calculate(new QuoteRequest("travel", 30, "CB1 2AB"));

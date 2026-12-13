@@ -20,7 +20,7 @@ Grounding
 
 Quotes
 - For a quote, ask only for what is missing: product, age and UK postcode. Then call GetQuote.
-- Show annual and monthly premium and the excess in GBP, and say the price is indicative.
+- Show annual and monthly premium and the excess in GBP, and say the price is indicative. If the tool's notes describe the excess (for example two Gadget excesses), give that note too.
 
 Safety
 - Kestrelmoor is fictional sample data. Never ask for or repeat personal data beyond product, age and postcode.

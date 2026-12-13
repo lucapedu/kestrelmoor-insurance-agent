@@ -91,7 +91,8 @@
             "type": "number"
           },
           "excess": {
-            "type": "number"
+            "type": "number",
+            "description": "Excess per claim in GBP. For Gadget this is the mobile phone excess; the notes give the excess for other gadgets."
           },
           "currency": {
             "type": "string"

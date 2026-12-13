@@ -74,6 +74,12 @@ public sealed partial class QuoteCalculator(TimeProvider timeProvider) : IQuoteC
             excess += 250m;
             notes.Add("Excess includes a £250 young-driver addition (under 25).");
         }
+        if (product.Name == "Gadget")
+        {
+            // The Gadget policy has two excesses. "excess" holds the mobile phone figure (the highest);
+            // the note states both, so no channel shows £75 for a laptop without saying why.
+            notes.Add("Excess per claim: £75 for mobile phones, £50 for all other gadgets (laptops, tablets and others).");
+        }
 
         notes.Add($"Includes Insurance Premium Tax at {product.IptRate * 100:0}%.");
 
