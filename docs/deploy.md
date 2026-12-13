@@ -24,7 +24,7 @@ az deployment group create --resource-group rg-kestrelmoor-dev --template-file i
 
 The outputs give `functionAppName` and `quoteUrl`. Before you deploy, set the SharePoint origin in `infra/main.bicep` (`cors.allowedOrigins`) to your tenant's `https://<tenant>.sharepoint.com`, or the web part's calls are blocked.
 
-Publish the Function code. **In this repo the pipeline does it** on every push to `main` (`.github/workflows/deploy.yml`: `dotnet publish`, then `Azure/functions-action` with `sku: flexconsumption`). It needs, in the GitHub repository settings:
+Publish the Function code. **In a new environment, publish it by hand the first time** (below): the pipeline's last job evaluates the Foundry agent, which only exists after step 5, so the first pipeline runs would fail there. Run the pipeline from step 5 on. **In this repo the pipeline does it** on every push to `main` (`.github/workflows/deploy.yml`: `dotnet publish`, then `Azure/functions-action` with `sku: flexconsumption`). It needs, in the GitHub repository settings:
 
 | Kind | Name | Value |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ func azure functionapp publish <functionAppName>
 Check: a call without a token must return `401`.
 
 ```powershell
-curl.exe -s -o NUL -w "%{http_code}" -X POST https://<functionAppName>.azurewebsites.net/api/quote -H "Content-Type: application/json" -d "{\"product\":\"home\",\"age\":40,\"postcode\":\"CB1 2AB\"}"
+(Invoke-WebRequest -Method Post -Uri https://<functionAppName>.azurewebsites.net/api/quote -ContentType 'application/json' -Body '{"product":"home","age":40,"postcode":"CB1 2AB"}' -SkipHttpErrorCheck).StatusCode
 ```
 
 ## 3. Foundry: first deploy and its connections

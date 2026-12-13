@@ -144,7 +144,7 @@ dotnet run --project src\Kestrelmoor.FoundryAgent -- multi "What does home insur
 | --- | --- |
 | `src/Kestrelmoor.Quotes/` | GetQuote Azure Function (C#, .NET 10, isolated worker) |
 | `tests/Kestrelmoor.Quotes.Tests/` | xUnit tests for the pricing logic and the caller authorisation (30 tests) |
-| `tests/Kestrelmoor.AgentEval.Tests/` | xUnit tests for the eval's fact and policy-to-amount matching (18 tests) |
+| `tests/Kestrelmoor.AgentEval.Tests/` | xUnit tests for the eval's fact and policy-to-amount matching (21 tests) |
 | `docs/deploy.md` | Full set-up in a new tenant, and every lab value to replace |
 | `infra/main.bicep` | GetQuote's Azure resources, including authentication |
 | `infra/foundry.bicep` | Foundry account and project, models, AI Search, connections, guardrails, tracing, roles |
@@ -210,8 +210,8 @@ Price = base premium × age factor × area factor, plus Insurance Premium Tax (1
 
 ## Quality
 
-- 48 .NET unit tests: pricing (with the clock injected through `TimeProvider`, so results never change from day to day) and caller authorisation in the API, plus the eval's whole-number and policy-to-amount matching. 4 Jest tests for the web part's quote state (stale quotes and late responses).
-- The pipeline runs every test before deploying, then checks that the live API refuses a call without a token.
+- 55 unit tests: 30 for the API (pricing, with the clock injected through `TimeProvider` so results never change from day to day, and caller authorisation), 21 for the eval's whole-number and policy-to-amount matching, and 4 Jest tests for the web part's quote state (stale quotes and late responses).
+- The pipeline runs the .NET tests before deploying, checks that the live API refuses a call without a token, and then runs the Foundry eval against the agent deployed to dev. The web part's Jest tests run in its own build (`npm run build`), which is done by hand, not in CI.
 - **Copilot Studio agent:** 20/20 on the eval set (Compare meaning), with citations. Tuning fixed real problems: picking the wrong policy, asking for details it already had, inventing a contact email address, and a multi-policy question. See [eval/evaluation.md](eval/evaluation.md).
 - **Foundry twin:** every push deploys a new agent version and runs the same 20 questions in GitHub Actions. Exact checks (right tool, key figures, no prompt leak) plus an LLM judge (Microsoft.Extensions.AI.Evaluation: equivalence, relevance, groundedness against the sections the agent cited). The run fails under 90%. Results, with the scoring used each time:
   - **12 Dec (CI #26): 20/20**, tool calls 20/20, groundedness 5.0. Key figures checked as substrings.
@@ -266,5 +266,8 @@ What has been verified: the solution packs with both `pac solution pack` and `do
 - **"Email me this quote" tool**: the agent sends the quote by email after the user confirms, using only the Mail.Send permission (least privilege).
 - **Stricter multi-agent separation**: a dedicated policy agent with only the search tool (and its own search roles), and a routing eval that checks the triage agent's choice for each of the 20 questions. The triage → specialists flow itself is built (see "Multi-agent: triage and specialists").
 - **Hosted workflow**: move the C# routing to a Foundry workflow once that API is generally available in the .NET SDK.
+- **Excess per item type in the API contract**: Gadget has two excesses, but `excess` is one number, so the web part and the Teams quote show £75 as the main figure and the £50 only in the notes. The proper fix is a list of excesses (`[{ "appliesTo": "mobile phones", "amount": 75 }, ...]`) shown in the main row, which changes the API, the connector and both clients together.
+- **Structured multi-policy answers in the eval**: the policy-to-amount check reads prose with a heuristic (the closest policy named before each amount). A stronger check asks the agent for one labelled line per policy and validates each policy and excess pair, keeping the judge for the explanation.
+- **Web part build in CI**: a job that runs `npm ci` and `npm run build` in `spfx/quote-webpart` on every push, so its Jest tests gate merges too.
 
 Already built and documented: multi-agent triage (Foundry twin) and Agent 365 governance across both agents (`docs/governance/`).
