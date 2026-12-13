@@ -168,7 +168,7 @@ The lab runs Microsoft 365 Business Standard, a Copilot trial and an Agent 365 t
 | Data policy (DLP) | Yes: approved connectors only | n/a (Azure RBAC + guardrails instead) | Power Platform data policy (G4) |
 | Prompt-injection protection | Copilot Studio content moderation | `kestrelmoor-guardrails` (jailbreak + indirect attack) | Eval Q20 (F4/F5) |
 | Tracing / telemetry | Copilot Studio analytics | Foundry tracing to Application Insights | Traces (F5) |
-| Evaluation | 20/20 (Copilot Studio Evaluate) | 20/20 (CI gate, 90%) | `eval/evaluation.md` |
+| Evaluation | 20/20 (Copilot Studio Evaluate, 11 Dec) | CI gate 90%: 20/20 (12 Dec), 18/20 (13 Dec, stricter scoring), 20/20 after fixes | `eval/evaluation.md` |
 | Audit log | Enabled; `CopilotInteraction` search pending | Azure activity and App Insights | Purview Audit (G4) |
 | Agent risk score (Security tab) | Tab unlocked, risk "Not available" | Not checked | Needs the premium signals below |
 

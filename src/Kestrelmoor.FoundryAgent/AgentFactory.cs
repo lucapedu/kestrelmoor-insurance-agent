@@ -25,7 +25,9 @@ public static class AgentFactory
                 ProjectConnectionId = searchConnection.Id,
                 IndexName = settings.SearchIndexName,
                 QueryType = new AzureAISearchQueryKind(settings.SearchQueryType),
-                TopK = 5,
+                // 10, not 5: chunks are one policy section each, and multi-policy questions (Q7, Q10) need
+                // the cover AND the excess sections of two policies. At 5 both failed on missing excess figures (13 Dec).
+                TopK = 10,
             },
         ]));
 
@@ -35,6 +37,9 @@ public static class AgentFactory
         var definition = new DeclarativeAgentDefinition(model: settings.ModelDeployment)
         {
             Instructions = instructions,
+            // Low temperature: answers are grounded facts, not creative text. At the default (1.0) the same
+            // eval question passed in one run and failed in the next (13 Dec: Q3, Q7, Q10, Q19 moved around).
+            Temperature = 0.2f,
             Tools = { policySearch, getQuote },
         };
 
