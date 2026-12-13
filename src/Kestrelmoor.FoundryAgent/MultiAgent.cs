@@ -10,10 +10,11 @@ namespace Kestrelmoor.FoundryAgent;
 ///
 ///   kestrelmoor-triage   no tools; replies with one word: POLICY, QUOTE, BOTH or OTHER
 ///   kestrelmoor-quoter   GetQuote only (same project connection, so it calls the API as the project identity)
-///   policy specialist    the existing, already evaluated twin (kestrelmoor-insurance-twin) for policy answers
+///   policy specialist    the existing, already evaluated twin (kestrelmoor-insurance-twin) for policy answers.
+///                        It keeps both of its tools (search and GetQuote); for BOTH it is told not to quote.
 ///
-/// The orchestration is in this code, not in a hosted workflow: the routing rule is deterministic,
-/// testable and visible in the console. Every specialist call is still a normal Foundry agent
+/// The orchestration is in this code, not in a hosted workflow: the triage agent's one-word answer is
+/// mapped to a route by plain C#, which is reviewable and visible in the console. Every specialist call is still a normal Foundry agent
 /// call, so each one shows up in tracing and in the agent registry. The existing twin is unchanged.
 /// </summary>
 public static class MultiAgent
@@ -72,10 +73,11 @@ public static class MultiAgent
                 await AskAndPrintAsync(project, QuoterAgentName, question);
                 break;
             case Route.Both:
-                // Each specialist gets only its part of the message, so the quote is fetched once
-                // and nobody explains what it can't do. They run in parallel; C# merges the answers.
+                // Both specialists get the WHOLE message, each with an instruction saying which part to
+                // answer (separation by instruction, not by tooling: the twin still has GetQuote).
+                // They run in parallel; C# merges the answers.
                 Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.WriteLine($"  [split] cover part -> {settings.AgentName}, quote part -> {QuoterAgentName} (in parallel)");
+                Console.WriteLine($"  [fan-out] full message to {settings.AgentName} (cover part only) and {QuoterAgentName} (quote part only), in parallel");
                 Console.ResetColor();
                 var policyTask = AskAsync(project, settings.AgentName, PolicyPart(question));
                 var quoteTask = AskAsync(project, QuoterAgentName, QuotePart(question));

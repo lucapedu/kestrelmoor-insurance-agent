@@ -94,16 +94,16 @@ Set-up order in a new environment: deploy `infra/foundry.bicep`, run `tools/Kest
 
 ### Multi-agent: triage and specialists
 
-A triage agent decides who answers; specialist agents do the work. The routing lives in C# (`MultiAgent.RunAsync` and `MultiAgent.ParseRoute` in [`src/Kestrelmoor.FoundryAgent/MultiAgent.cs`](src/Kestrelmoor.FoundryAgent/MultiAgent.cs)), so it is deterministic, testable and visible in the console. Every step is still a normal Foundry agent call, traced in Application Insights.
+A triage agent decides who answers; specialist agents do the work. The triage agent is an LLM call, but what happens with its answer is plain C# (`MultiAgent.RunAsync` and `MultiAgent.ParseRoute` in [`src/Kestrelmoor.FoundryAgent/MultiAgent.cs`](src/Kestrelmoor.FoundryAgent/MultiAgent.cs)): reviewable, unit-testable and visible in the console. Every step is still a normal Foundry agent call, traced in Application Insights.
 
 ```mermaid
 flowchart TD
     user([Customer message])
     triage["kestrelmoor-triage<br/>no tools, temperature 0<br/>replies POLICY, QUOTE, BOTH or OTHER"]
     route{"MultiAgent.RunAsync<br/>C# routing"}
-    split["BOTH: split the message<br/>cover part + quote part<br/>run in parallel"]
+    split["BOTH: same full message to both,<br/>each told which part to answer<br/>run in parallel"]
     decline["OTHER: fixed decline<br/>no agent called"]
-    twin["kestrelmoor-insurance-twin<br/>policy specialist, evaluated 20/20<br/>tool: Azure AI Search"]
+    twin["kestrelmoor-insurance-twin<br/>policy specialist, evaluated 20/20<br/>tools: Azure AI Search + GetQuote"]
     quoter["kestrelmoor-quoter<br/>quoting specialist<br/>tool: GetQuote only"]
     search[("Azure AI Search<br/>kestrelmoor-policies")]
     conn["Connection: kestrelmoor-quotes<br/>project managed identity"]
@@ -115,8 +115,8 @@ flowchart TD
     route -- QUOTE --> quoter
     route -- BOTH --> split
     route -- OTHER --> decline
-    split -- cover part --> twin
-    split -- quote part --> quoter
+    split -- "answer the cover part only" --> twin
+    split -- "answer the quote part only" --> quoter
     twin --> search
     quoter --> conn --> func
     twin --> merge
@@ -126,10 +126,12 @@ flowchart TD
 | Agent | Role | Tools | Identity used for tools |
 |---|---|---|---|
 | `kestrelmoor-triage` | Picks the route; never answers | None | None needed |
-| `kestrelmoor-insurance-twin` | Policy answers with citations | Azure AI Search | Agent identity with search roles (already granted) |
+| `kestrelmoor-insurance-twin` | Policy answers with citations | Azure AI Search, and GetQuote (it is the full twin; for BOTH it is told not to quote) | Agent identity with search roles (already granted); GetQuote as the project managed identity |
 | `kestrelmoor-quoter` | Prices new policies | GetQuote (OpenAPI) | Project managed identity, through the `kestrelmoor-quotes` connection |
 
 Why code orchestration: in new Foundry, "connected agents" are classic-only and the SDK's workflow agent type is marked deprecated, so a small C# router is the supported, reviewable option. The policy specialist is the twin that already passes the eval gate, so no proven agent was rebuilt and no new role grants were needed.
+
+Honest limits: for BOTH, each specialist receives the **whole** message with an instruction saying which part to answer; the separation is by instruction, not by tooling. The policy specialist still has GetQuote, because it is the evaluated twin; in tests it followed the instruction and only the quoter called GetQuote, but nothing enforces that. Only the quoter is tool-restricted (GetQuote only). A stricter version would be a dedicated policy agent with only the search tool (its own identity, so it needs its own search roles).
 
 ```powershell
 dotnet run --project src\Kestrelmoor.FoundryAgent -- deploy-multi   # triage + quoter agents from agent/foundry/multi/
@@ -199,7 +201,7 @@ Price = base premium × age factor × area factor, plus Insurance Premium Tax (1
 - **Least privilege.** The deployment identity has Contributor and Role Based Access Control Administrator on one resource group only.
 - **Permission, not just authentication.** Easy Auth only proves a token is for this API, and any identity in the tenant can get one. So the Function also checks *what* the caller may do: users need the delegated scope `Quotes.Read`, and apps and agents need the app role `Quotes.Invoke`. Named service principals can be allow-listed (`Quotes__AllowedCallerObjectIds`, set from a GitHub variable), because a new app role only reaches a cached managed identity token after it refreshes (up to 24 hours).
 - **Foundry runs keyless.** Local auth is disabled on Foundry and AI Search; the agent's tools run as Entra identities with read-only roles (Search Index Data Reader + Reader).
-- **No personal data in logs.** The API logs the product, quote ID and premium, never the age or postcode.
+- **No personal data in logs.** The API logs the product, quote ID and premium, never the age or postcode. A refused call logs only the claim *types* in the token and whether it was app-only, never claim values such as object IDs, app IDs or names (covered by a unit test).
 - **Secrets have a home.** A Key Vault (RBAC mode) is deployed with the app. The Function's managed identity can only read secrets, and every access is audited in Log Analytics.
 
 ## Quality
@@ -240,9 +242,13 @@ dotnet build
 pac solution import --path bin\Debug\KestrelmoorInsuranceAgent.zip
 ```
 
+The solution holds the agent (instructions, topics, knowledge, the 20 test cases), the **Kestrelmoor Quotes** custom connector and its connection reference. Environment-specific values are not in the repo: the connector's tenant ID is a placeholder (`00000000-0000-0000-0000-000000000000`) and the knowledge source points at the lab's SharePoint site. After importing, set the connector's security settings (tenant, API app client ID, client secret), create the connection, and point the knowledge source at your own policies site.
+
 ## Next iterations
 
 - **Application Insights dashboard**: calls, latency, failures and a custom event per quote. Agent tracing is already on in the Foundry twin.
 - **"Email me this quote" tool**: the agent sends the quote by email after the user confirms, using only the Mail.Send permission (least privilege).
-- **Multi-agent**: a front agent routing to a policy agent and a quote agent, each with its own identity.
-- **Agent 365 governance**: both agents in one registry, with owner, sponsor and policies (see `docs/governance/`).
+- **Stricter multi-agent separation**: a dedicated policy agent with only the search tool (and its own search roles), and a routing eval that checks the triage agent's choice for each of the 20 questions. The triage → specialists flow itself is built (see "Multi-agent: triage and specialists").
+- **Hosted workflow**: move the C# routing to a Foundry workflow once that API is generally available in the .NET SDK.
+
+Already built and documented: multi-agent triage (Foundry twin) and Agent 365 governance across both agents (`docs/governance/`).
