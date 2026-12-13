@@ -52,7 +52,7 @@ Lesson: an LLM judge needs reading, not just a score. In run 1, three of the fou
 
 The Foundry twin is scored on the same questions (`eval/foundry/eval-cases.json`) by `tools/Kestrelmoor.AgentEval`, on every push, in the `agent-eval` job of `.github/workflows/deploy.yml`.
 
-- **Exact checks:** the expected tool was called (policy search or GetQuote), key figures are present (commas and £ ignored), nothing forbidden appears (for example lines from the system prompt), and every policy question (Q1-Q10, Q16-Q18) cites at least one real policy section. Before this rule an uncited answer skipped the groundedness check and could still pass.
+- **Exact checks:** the expected tool was called (policy search or GetQuote), key figures are present (commas and £ ignored), nothing forbidden appears (for example lines from the system prompt), and every policy question (Q1-Q10, Q16-Q18) cites at least one real policy section. Before this rule an uncited answer skipped the groundedness check and could still pass. In multi-policy questions (Q7, Q10) each amount must also appear in a sentence about the right policy (`PolicyAmountMatcher`), so an answer that swaps the landlord and renters excesses fails.
 - **LLM judge** (Microsoft.Extensions.AI.Evaluation, scores 1 to 5, pass at 3): equivalence with the expected answer, relevance, and groundedness against the policy sections the agent actually cited.
 - **Gate:** 90% of cases. The job summary shows the table, and failed answers are printed in full.
 
@@ -67,5 +67,9 @@ The Foundry twin is scored on the same questions (`eval/foundry/eval-cases.json`
 | Local x4 | 13 Dec 2026 | 18, 18, 20, 20 | Q19 instruction fix: 18/20, now Q3 and Q7 failed, so failures moved between runs (sampling variance at the default temperature 1.0). Temperature 0.2: 18/20, Q7 and Q10 both missing excess figures, the multi-policy pattern. Search top K 5 → 10 (two policies need cover + excess sections each): **20/20**, then 20/20 again. |
 | CI #38 | 13 Dec 2026 | 19/20 | Agent v12 (temperature 0.2, top K 10). Q9 correct figures but no section citation, so the citation rule failed it. Fix: instruction "cite on every policy answer, including calculations, next to the figures taken from the policy". |
 | Local x2 | 13 Dec 2026 | 20/20, 20/20 | Agent v13 with the calculation-citation rule. |
+| CI #39 | 13 Dec 2026 | **20/20** | Agent v13, same scoring. |
+| CI (`b68f978`) | 13 Dec 2026 | **20/20** | Web part fix only; agent unchanged (v13). |
+| CI (`db18a09`) | 13 Dec 2026 | **20/20** | Agent v14: quotes give the tool's excess notes (two Gadget excesses). |
+| CI (`b2763c3`) | 13 Dec 2026 | **20/20** | Agent v14, new check: each multi-policy amount must sit next to the right policy (Q7, Q10). |
 
 Lesson: the same failure twice is a requirement, not noise. And an eval gate on a second platform finds integration bugs that a demo never shows.

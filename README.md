@@ -143,7 +143,9 @@ dotnet run --project src\Kestrelmoor.FoundryAgent -- multi "What does home insur
 | Folder | Contents |
 | --- | --- |
 | `src/Kestrelmoor.Quotes/` | GetQuote Azure Function (C#, .NET 10, isolated worker) |
-| `tests/Kestrelmoor.Quotes.Tests/` | xUnit tests for the pricing logic and the caller authorisation (28 tests) |
+| `tests/Kestrelmoor.Quotes.Tests/` | xUnit tests for the pricing logic and the caller authorisation (30 tests) |
+| `tests/Kestrelmoor.AgentEval.Tests/` | xUnit tests for the eval's fact and policy-to-amount matching (18 tests) |
+| `docs/deploy.md` | Full set-up in a new tenant, and every lab value to replace |
 | `infra/main.bicep` | GetQuote's Azure resources, including authentication |
 | `infra/foundry.bicep` | Foundry account and project, models, AI Search, connections, guardrails, tracing, roles |
 | `infra/scripts/grant-agent-access.ps1` | One-off admin step: app role and Search roles for the Foundry identities |
@@ -185,13 +187,15 @@ Returns:
 
 Products: `home`, `motor`, `travel`, `pet`, `landlord`, `renters`, `gadget`, `income-protection`.
 
+Gadget cover has two excesses in the policy: £75 for mobile phones and £50 for other gadgets. `excess` carries the phone figure (the highest), and a note states both.
+
 Price = base premium × age factor × area factor, plus Insurance Premium Tax (12%, or 20% for travel, as in the UK). Invalid input returns `400` with every validation error, so the agent can ask for exactly what is missing.
 
 `POST /api/agent/quote` applies the same rules and the same authorisation, for the Foundry agent. Invalid input returns `200` with `{ "quoted": false, "errors": [...] }`, because Foundry's OpenAPI tool ends the whole response on any non-2xx answer, and the model would never see the reason.
 
 ## SharePoint web part (SPFx 1.24)
 
-`spfx/quote-webpart` is a React + Fluent UI form that calls the same GetQuote API as the agent. It uses `AadHttpClient` to get an Entra token for `Quotes.Read` (approved once in SharePoint admin, API access), and the Function App allows only the SharePoint origin via CORS in Bicep.
+`spfx/quote-webpart` is a React + Fluent UI form that calls the same GetQuote API as the agent. It uses `AadHttpClient` to get an Entra token for `Quotes.Read` (approved once in SharePoint admin, API access), and the Function App allows only the SharePoint origin via CORS in Bicep. Changing an input clears the quote, and late responses are ignored. Build, configuration and deployment: [spfx/quote-webpart/README.md](spfx/quote-webpart/README.md).
 
 ## Security
 
@@ -206,14 +210,16 @@ Price = base premium × age factor × area factor, plus Insurance Premium Tax (1
 
 ## Quality
 
-- 40 unit tests: pricing (with the clock injected through `TimeProvider`, so results never change from day to day) and caller authorisation in the API, plus the eval's whole-number fact matching.
+- 48 .NET unit tests: pricing (with the clock injected through `TimeProvider`, so results never change from day to day) and caller authorisation in the API, plus the eval's whole-number and policy-to-amount matching. 4 Jest tests for the web part's quote state (stale quotes and late responses).
 - The pipeline runs every test before deploying, then checks that the live API refuses a call without a token.
 - **Copilot Studio agent:** 20/20 on the eval set (Compare meaning), with citations. Tuning fixed real problems: picking the wrong policy, asking for details it already had, inventing a contact email address, and a multi-policy question. See [eval/evaluation.md](eval/evaluation.md).
 - **Foundry twin:** every push deploys a new agent version and runs the same 20 questions in GitHub Actions. Exact checks (right tool, key figures, no prompt leak) plus an LLM judge (Microsoft.Extensions.AI.Evaluation: equivalence, relevance, groundedness against the sections the agent cited). The run fails under 90%. Results, with the scoring used each time:
   - **12 Dec (CI #26): 20/20**, tool calls 20/20, groundedness 5.0. Key figures checked as substrings.
   - **13 Dec (CI #37): 18/20**, tool calls 20/20, groundedness 5.0. Stricter scoring: figures matched as whole numbers, and policy answers must cite a real section. It exposed two real misses that had been passing: Q10 left out the £100 renters excess (it had passed only because "£10,000" contains "100"), and Q19 answered "Paris" before declining (now also a deterministic check).
   - **13 Dec, local, after fixes: 20/20 and 20/20** in two back-to-back runs. Fixes: never answer the off-topic part (Q19); temperature 0.2 instead of the default 1.0 (at 1.0 a different question failed each run); search top K 10 instead of 5, because multi-policy questions need the cover and excess sections of two policies (Q7 and Q10 had dropped excess figures). See [eval/evaluation.md](eval/evaluation.md).
-  - **13 Dec (CI #38), latest: 19/20**, agent v12. The only miss is Q9: the figures were right (£3,000 a month, 24 months) but the answer cited no policy section, so the citation rule failed it. Fix: the citation rule now explicitly covers calculations; then **20/20 and 20/20** locally (agent v13), and the CI run on this commit is the latest result.
+  - **13 Dec (CI #38): 19/20**, agent v12. The only miss is Q9: the figures were right (£3,000 a month, 24 months) but the answer cited no policy section, so the citation rule failed it. Fix: the citation rule now explicitly covers calculations; then **20/20 and 20/20** locally (agent v13).
+  - **13 Dec (CI #39): 20/20**, agent v13.
+  - Since then, multi-policy answers are also checked amount by policy: each required amount must appear in a sentence about the right policy, so swapped excesses fail (Q7, Q10). **13 Dec, CI on `b2763c3`: 20/20**, agent v14, with that check on.
 
 ## Run it yourself
 
@@ -230,6 +236,8 @@ func start
 
 Then send the requests in `src/Kestrelmoor.Quotes/GetQuote.http`.
 
+**Full set-up in your own tenant** (app registrations, GitHub settings, Function publishing, Foundry connections, search index, agent access, and every lab value to replace): [docs/deploy.md](docs/deploy.md). The short version follows.
+
 Deploy to your own subscription, from the repo root:
 
 ```powershell
@@ -237,6 +245,8 @@ az login
 az group create --name rg-kestrelmoor-dev --location uksouth
 az deployment group create --resource-group rg-kestrelmoor-dev --template-file infra\main.bicep --parameters apiClientId=<your API app client ID> --query properties.outputs
 ```
+
+The Function code is published by the pipeline on every push to `main`; to publish by hand, run `func azure functionapp publish <functionAppName>` from `src\Kestrelmoor.Quotes` (see [docs/deploy.md](docs/deploy.md)).
 
 Import the agent into a Power Platform environment, from the repo root:
 

@@ -1,77 +1,52 @@
-# kestrelmoor-quote-webpart
+# Kestrelmoor quote web part (SPFx 1.24.1)
 
-## Summary
+A SharePoint Online web part that asks for a product, the customer's age and a UK postcode, and shows an indicative quote from the Kestrelmoor GetQuote API: the same API the Copilot Studio agent and the Foundry twin call. React and Fluent UI 8.
 
-Short summary on functionality and used technologies.
+## How it calls the API
 
-[picture of the solution in action, if possible]
+- `AadHttpClient` gets a Microsoft Entra ID token for the **Kestrelmoor Quotes API** with the delegated scope `Quotes.Read`, so every call is made on behalf of the signed-in user. No keys in the browser.
+- The Function App's CORS setting allows only the SharePoint origin (`infra/main.bicep`).
+- Validation errors from the API (`400`) are listed under the form.
+- The quote's notes are shown with the price (for example the two Gadget excesses).
 
-## Used SharePoint Framework Version
+## Behaviour
 
-![version](https://img.shields.io/badge/version-1.24.1-green.svg)
+- Changing any input clears the current quote and errors, so a price is never shown next to inputs it was not calculated for.
+- Inputs are locked while a request is running.
+- Each request has a number; a response that arrives after a newer request (or after an input change) is ignored. The state rules are in `src/webparts/kestrelmoorQuote/components/quoteState.ts` and covered by Jest tests in `quoteState.test.ts`.
 
-## Applies to
+## Configure for your tenant
 
-- [SharePoint Framework](https://aka.ms/spfx)
-- [Microsoft 365 tenant](https://docs.microsoft.com/sharepoint/dev/spfx/set-up-your-developer-tenant)
+The two API values are set in `src/webparts/kestrelmoorQuote/KestrelmoorQuoteWebPart.ts`:
 
-> Get your own free development tenant by subscribing to [Microsoft 365 developer program](http://aka.ms/o365devprogram)
+| Property | Value |
+| --- | --- |
+| `apiResource` | Application ID URI of your Quotes API app registration: `api://<api-client-id>` |
+| `apiUrl` | `https://<functionAppName>.azurewebsites.net/api/quote` |
 
-## Prerequisites
+`config/package-solution.json` requests the permission (`webApiPermissionRequests`: resource `Kestrelmoor Quotes API`, scope `Quotes.Read`). The resource name must match the API app registration's display name.
 
-> Any special pre-requisites?
+Also set your SharePoint origin in `infra/main.bicep` (`cors.allowedOrigins`) and redeploy the API.
 
-## Solution
+## Build
 
-| Solution    | Author(s)                                               |
-| ----------- | ------------------------------------------------------- |
-| folder name | Author details (name, company, twitter alias with link) |
+From this folder (`spfx\quote-webpart`), with Node.js 22:
 
-## Version history
+```powershell
+npm ci
+npm run build
+```
 
-| Version | Date             | Comments        |
-| ------- | ---------------- | --------------- |
-| 1.1     | March 10, 2021   | Update comment  |
-| 1.0     | January 29, 2021 | Initial release |
+`npm run build` runs the Jest tests and lint (`heft test --production`), then packages `sharepoint\solution\kestrelmoor-quote-webpart.sppkg`. Increase `version` in `config/package-solution.json` (the solution and the feature) for each new upload.
 
-## Disclaimer
+For local development: `npm start`, which opens the hosted workbench (`https://<tenant>.sharepoint.com/_layouts/workbench.aspx`).
 
-**THIS CODE IS PROVIDED _AS IS_ WITHOUT WARRANTY OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING ANY IMPLIED WARRANTIES OF FITNESS FOR A PARTICULAR PURPOSE, MERCHANTABILITY, OR NON-INFRINGEMENT.**
+## Deploy
 
----
+1. Upload `kestrelmoor-quote-webpart.sppkg` to the tenant App Catalog (Apps for SharePoint). For an update, choose **Replace**. It is deployed tenant-wide (`skipFeatureDeployment: true`).
+2. First time only: SharePoint admin center, **Advanced > API access**, approve the pending request for `Kestrelmoor Quotes API` / `Quotes.Read`.
+3. Edit a page, add the **KestrelmoorQuote** web part (group "Advanced"), publish.
 
-## Minimal Path to Awesome
+Check: ask for a quote, then change the postcode: the price must disappear until you ask again.
 
-- Clone this repository
-- Ensure that you are at the solution folder
-- in the command-line run:
-  - `npm install -g @rushstack/heft`
-  - `npm install`
-  - `heft start`
-
-> Include any additional steps as needed.
-
-Other build commands can be listed using `heft --help`.
-
-## Features
-
-Description of the extension that expands upon high-level summary above.
-
-This extension illustrates the following concepts:
-
-- topic 1
-- topic 2
-- topic 3
-
-> Notice that better pictures and documentation will increase the sample usage and the value you are providing for others. Thanks for your submissions advance.
-
-> Share your web part with others through Microsoft 365 Patterns and Practices program to get visibility and exposure. More details on the community, open-source projects and other activities from http://aka.ms/m365pnp.
-
-## References
-
-- [Getting started with SharePoint Framework](https://docs.microsoft.com/sharepoint/dev/spfx/set-up-your-developer-tenant)
-- [Building for Microsoft teams](https://docs.microsoft.com/sharepoint/dev/spfx/build-for-teams-overview)
-- [Use Microsoft Graph in your solution](https://docs.microsoft.com/sharepoint/dev/spfx/web-parts/get-started/using-microsoft-graph-apis)
-- [Publish SharePoint Framework applications to the Marketplace](https://docs.microsoft.com/sharepoint/dev/spfx/publish-to-marketplace-overview)
-- [Microsoft 365 Patterns and Practices](https://aka.ms/m365pnp) - Guidance, tooling, samples and open-source controls for your Microsoft 365 development
-- [Heft Documentation](https://heft.rushstack.io/)
+The pipeline does not build this package; it is uploaded by hand.
