@@ -56,6 +56,31 @@ public class PolicyAmountMatcherTests
     }
 
     [Fact]
+    public void Two_policies_in_one_sentence_each_keep_their_own_amount()
+    {
+        // Found in review 5: the first-policy-per-sentence rule failed this correct answer.
+        const string answer =
+            "The landlord's policy covers the carpet with a £500 excess, while the renters policy covers the sofa with a £100 excess.";
+        Assert.Empty(PolicyAmountMatcher.Missing(answer, Q10));
+    }
+
+    [Fact]
+    public void Comparison_with_the_wrong_policy_named_first_fails()
+    {
+        // Found in review 5: the first-policy-per-sentence rule passed these swapped amounts.
+        const string answer =
+            "Unlike the landlord policy, the renters policy has a £500 excess. Unlike the renters policy, the landlord policy has a £100 excess.";
+        Assert.Equal(["landlord: 500", "renters: 100"], PolicyAmountMatcher.Missing(answer, Q10));
+    }
+
+    [Fact]
+    public void Amount_before_the_policy_name_belongs_to_that_policy()
+    {
+        const string answer = "A £500 excess applies under the landlord policy. Renters Contents insurance has a £100 excess.";
+        Assert.Empty(PolicyAmountMatcher.Missing(answer, Q10));
+    }
+
+    [Fact]
     public void No_requirements_means_nothing_missing() =>
         Assert.Empty(PolicyAmountMatcher.Missing("anything", null));
 }
