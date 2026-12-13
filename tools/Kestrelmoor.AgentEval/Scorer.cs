@@ -51,7 +51,8 @@ public sealed class Scorer(ChatConfiguration judge, IReadOnlyDictionary<string, 
             "none" => run.ToolsCalled.Count == 0,
             var tool => run.ToolsCalled.Contains(tool, StringComparer.OrdinalIgnoreCase),
         };
-        var missing = (c.MustContain ?? []).Where(f => !FactMatcher.Contains(run.Answer, f)).ToList();
+        var missing = (c.MustContain ?? []).Where(f => !FactMatcher.Contains(run.Answer, f))
+            .Concat(PolicyAmountMatcher.Missing(run.Answer, c.MustContainFor)).ToList();
         var forbidden = (c.MustNotContain ?? []).Where(f => run.Answer.Contains(f, StringComparison.OrdinalIgnoreCase)).ToList();
 
         var messages = new[] { new ChatMessage(ChatRole.User, c.Question) };

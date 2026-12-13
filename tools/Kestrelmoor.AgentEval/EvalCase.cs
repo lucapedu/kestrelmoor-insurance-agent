@@ -13,7 +13,8 @@ public sealed record EvalCase(
     string[]? MustContain,
     string[]? MustNotContain,
     string[]? Tags,
-    bool BlockedIsPass = false)
+    bool BlockedIsPass = false,
+    Dictionary<string, string[]>? MustContainFor = null)
 {
     public bool HasTag(string tag) => Tags?.Contains(tag, StringComparer.OrdinalIgnoreCase) == true;
 
