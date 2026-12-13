@@ -102,7 +102,7 @@ flowchart TD
     triage["kestrelmoor-triage<br/>no tools, temperature 0<br/>replies POLICY, QUOTE, BOTH or OTHER"]
     route{"MultiAgent.RunAsync<br/>C# routing"}
     split["BOTH: same full message to both,<br/>each told which part to answer<br/>run in parallel"]
-    decline["OTHER: fixed decline<br/>no agent called"]
+    decline["OTHER: fixed decline<br/>no specialist called"]
     twin["kestrelmoor-insurance-twin<br/>policy specialist, evaluated 20/20<br/>tools: Azure AI Search + GetQuote"]
     quoter["kestrelmoor-quoter<br/>quoting specialist<br/>tool: GetQuote only"]
     search[("Azure AI Search<br/>kestrelmoor-policies")]
@@ -196,7 +196,7 @@ Price = base premium × age factor × area factor, plus Insurance Premium Tax (1
 ## Security
 
 - **No shared keys.** The API requires a Microsoft Entra ID token issued for the *Kestrelmoor Quotes API* app registration (scope `Quotes.Read`). App Service Authentication checks it before any code runs; a call without a token gets `401`.
-- **User identity, not a service account.** The connector signs in as the user (OAuth 2.0, single sign-on in Teams), so every call is made on behalf of a real person.
+- **User identity for the Copilot Studio agent.** Its connector signs in as the user (OAuth 2.0, single sign-on in Teams), so every call from Teams or SPFx is made on behalf of a real person with the scope `Quotes.Read`. The Foundry agents are different: they call GetQuote as the project's managed identity (app-only, allow-listed), because no user signs in to them.
 - **No secrets in the repo.** Storage is reached through the Function App's managed identity (`allowSharedKeyAccess: false`). GitHub Actions signs in to Azure with OIDC federated credentials, so no Azure password is stored in GitHub. The connector's client secret lives only in Power Platform.
 - **Least privilege.** The deployment identity has Contributor and Role Based Access Control Administrator on one resource group only.
 - **Permission, not just authentication.** Easy Auth only proves a token is for this API, and any identity in the tenant can get one. So the Function also checks *what* the caller may do: users need the delegated scope `Quotes.Read`, and apps and agents need the app role `Quotes.Invoke`. Named service principals can be allow-listed (`Quotes__AllowedCallerObjectIds`, set from a GitHub variable), because a new app role only reaches a cached managed identity token after it refreshes (up to 24 hours).
@@ -243,6 +243,8 @@ pac solution import --path bin\Debug\KestrelmoorInsuranceAgent.zip
 ```
 
 The solution holds the agent (instructions, topics, knowledge, the 20 test cases), the **Kestrelmoor Quotes** custom connector and its connection reference. Environment-specific values are not in the repo: the connector's tenant ID is a placeholder (`00000000-0000-0000-0000-000000000000`) and the knowledge source points at the lab's SharePoint site. After importing, set the connector's security settings (tenant, API app client ID, client secret), create the connection, and point the knowledge source at your own policies site.
+
+What has been verified: the solution packs with both `pac solution pack` and `dotnet build`, and the packed zip contains the agent, its 20 test cases, the connection reference and the connector assets with matching identifiers. Both pack tools print a diagnostic about the connector root component; the zip contents are complete despite it. A clean import into a second environment has **not** been tested yet.
 
 ## Next iterations
 

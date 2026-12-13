@@ -62,5 +62,6 @@ The Foundry twin is scored on the same questions (`eval/foundry/eval-cases.json`
 | CI #24 | 12 Dec 2026 | 19/20 | Q7 left out the £75 phone excess. Tool calls 20/20, groundedness 5.0. |
 | CI #25 | 12 Dec 2026 | 19/20 | Q7 fixed by an instruction; Q10 then left out the £500 escape of water excess. Same pattern twice, so the rule became "every policy you mention states its excess". |
 | CI #26 | 12 Dec 2026 | **20/20** | Agent v10. Tool calls 20/20; equivalence 4.7, relevance 4.2, groundedness 5.0. |
+| Local | 13 Dec 2026 | 19/20 | After review fixes: policy answers must cite a real section, and numbers are matched as whole values. Q10 now fails, correctly: the agent wrote "the renters policy excess is not specified here" and never gave the £100. The old substring check had passed it because "£10,000" contains "100". A real miss that the gate used to hide. |
 
 Lesson: the same failure twice is a requirement, not noise. And an eval gate on a second platform finds integration bugs that a demo never shows.
