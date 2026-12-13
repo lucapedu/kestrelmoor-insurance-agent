@@ -70,9 +70,10 @@ public static class CallerAuthorization
         if (oid is not null && isAppOnly && allowedCallerObjectIds?.Contains(oid) == true)
             return AuthorizationResult.Allow("allow-listed caller");
 
-        // Claim TYPES only (no values) so nothing personal reaches the logs.
+        // Claim TYPES only, never values (no object IDs, app IDs or names), so the reason is safe to log.
+        // The types plus app-only yes/no are enough to tell "role missing from the token" from "wrong caller".
         var types = string.Join(", ", claims.Select(c => c.Typ).Distinct());
-        return AuthorizationResult.Deny($"Caller has neither app role {AppRole} nor scope {DelegatedScope}. Claim types: {types}. Caller oid: {oid}, azp: {claims.FirstOrDefault(c => c.Typ == "azp")?.Val}");
+        return AuthorizationResult.Deny($"Caller has neither app role {AppRole} nor scope {DelegatedScope}. App-only token: {(isAppOnly ? "yes" : "no")}. Claim types: {types}.");
     }
 
     private sealed record ClientPrincipal(string? Auth_Typ, string? Name_Typ, string? Role_Typ, List<PrincipalClaim>? Claims);
