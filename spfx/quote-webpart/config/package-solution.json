@@ -3,7 +3,7 @@
   "solution": {
     "name": "kestrelmoor-quote-webpart-client-side-solution",
     "id": "041a666c-688b-4095-a5a3-fe5f77ec1697",
-    "version": "1.0.0.0",
+    "version": "1.0.1.0",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "webApiPermissionRequests": [
@@ -35,7 +35,7 @@
         "title": "kestrelmoor-quote-webpart Feature",
         "description": "The feature that activates elements of the kestrelmoor-quote-webpart solution.",
         "id": "698ef542-79a2-444c-9074-ca2c871a53fd",
-        "version": "1.0.0.0"
+        "version": "1.0.1.0"
       }
     ]
   },
