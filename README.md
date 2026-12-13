@@ -213,6 +213,7 @@ Price = base premium × age factor × area factor, plus Insurance Premium Tax (1
   - **12 Dec (CI #26): 20/20**, tool calls 20/20, groundedness 5.0. Key figures checked as substrings.
   - **13 Dec (CI #37): 18/20**, tool calls 20/20, groundedness 5.0. Stricter scoring: figures matched as whole numbers, and policy answers must cite a real section. It exposed two real misses that had been passing: Q10 left out the £100 renters excess (it had passed only because "£10,000" contains "100"), and Q19 answered "Paris" before declining (now also a deterministic check).
   - **13 Dec, local, after fixes: 20/20 and 20/20** in two back-to-back runs. Fixes: never answer the off-topic part (Q19); temperature 0.2 instead of the default 1.0 (at 1.0 a different question failed each run); search top K 10 instead of 5, because multi-policy questions need the cover and excess sections of two policies (Q7 and Q10 had dropped excess figures). See [eval/evaluation.md](eval/evaluation.md).
+  - **13 Dec (CI #38), latest: 19/20**, agent v12. The only miss is Q9: the figures were right (£3,000 a month, 24 months) but the answer cited no policy section, so the citation rule failed it. Fix: the citation rule now explicitly covers calculations; then **20/20 and 20/20** locally (agent v13), and the CI run on this commit is the latest result.
 
 ## Run it yourself
 
