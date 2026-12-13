@@ -4,6 +4,7 @@
     <Project Path="src/Kestrelmoor.Quotes/Kestrelmoor.Quotes.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Kestrelmoor.AgentEval.Tests/Kestrelmoor.AgentEval.Tests.csproj" />
     <Project Path="tests/Kestrelmoor.Quotes.Tests/Kestrelmoor.Quotes.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">

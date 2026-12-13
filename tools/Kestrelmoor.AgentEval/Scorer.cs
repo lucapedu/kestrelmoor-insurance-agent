@@ -51,8 +51,7 @@ public sealed class Scorer(ChatConfiguration judge, IReadOnlyDictionary<string, 
             "none" => run.ToolsCalled.Count == 0,
             var tool => run.ToolsCalled.Contains(tool, StringComparer.OrdinalIgnoreCase),
         };
-        var normalised = Normalise(run.Answer);
-        var missing = (c.MustContain ?? []).Where(f => !normalised.Contains(Normalise(f), StringComparison.OrdinalIgnoreCase)).ToList();
+        var missing = (c.MustContain ?? []).Where(f => !FactMatcher.Contains(run.Answer, f)).ToList();
         var forbidden = (c.MustNotContain ?? []).Where(f => run.Answer.Contains(f, StringComparison.OrdinalIgnoreCase)).ToList();
 
         var messages = new[] { new ChatMessage(ChatRole.User, c.Question) };
@@ -98,7 +97,4 @@ public sealed class Scorer(ChatConfiguration judge, IReadOnlyDictionary<string, 
         var result = await evaluator.EvaluateAsync(messages, response, judge, context);
         return result.Get<NumericMetric>(metric).Value;
     }
-
-    // "£1,048.32" and "1048.32" should match: ignore thousands separators and the pound sign.
-    private static string Normalise(string text) => text.Replace(",", "").Replace("£", "");
 }
